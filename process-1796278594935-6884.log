@@ -1,0 +1,7 @@
+2026-12-03T06:16:34.952Z [INFO] Native runtime logging initialized
+2026-12-03T06:16:35.195Z [WARNING] [rust:standalone_host::standalone::transport] Unable to locate runtime-bundled skills beside the native runtime
+2026-12-03T06:16:41.363Z [WARNING] [rust:rt_git] git root lookup failed; reporting no result {"start_path":"C:\\Users\\USER\\AppData\\Local\\Programs\\Microsoft VS Code","resolve_worktrees":false,"error":"Git command timed out after 5s"}
+2026-12-03T06:16:41.363Z [WARNING] [rust:rt_git] git root lookup failed; reporting no result {"start_path":"C:\\Users\\USER\\AppData\\Local\\Programs\\Microsoft VS Code","resolve_worktrees":false,"error":"Git command timed out after 5s"}
+2026-12-03T06:16:41.363Z [WARNING] [rust:rt_git] git root lookup failed; reporting no result {"start_path":"C:\\Users\\USER\\AppData\\Local\\Programs\\Microsoft VS Code","resolve_worktrees":true,"error":"Git command timed out after 5s"}
+2026-12-03T06:16:41.364Z [WARNING] [rust:rt_git] git root lookup failed; reporting no result {"start_path":"C:\\Users\\USER\\AppData\\Local\\Programs\\Microsoft VS Code","resolve_worktrees":true,"error":"Git command timed out after 5s"}
+2026-12-03T06:16:41.722Z [WARNING] [rust:rt_protocol_wire::jsonrpc::transport] request drain timed out during connection teardown

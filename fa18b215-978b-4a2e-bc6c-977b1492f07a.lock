@@ -1,0 +1,14 @@
+{
+  "socketPath": "\\\\.\\pipe\\mcp-ea00069b-f930-4fe8-aa5c-6d110c23c066.sock",
+  "scheme": "pipe",
+  "headers": {
+    "Authorization": "Nonce a3b563cf-9741-4753-9707-e367c25033fd"
+  },
+  "pid": 12940,
+  "ideName": "Visual Studio Code",
+  "timestamp": 1796286705077,
+  "workspaceFolders": [
+    "d:\\2D game"
+  ],
+  "isTrusted": true
+}
