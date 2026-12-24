@@ -98,6 +98,9 @@
     spiral: { name: 'SPIRAL', points: spiralPoints },
   };
   const TRACE_TOLERANCE = 16;
+  const ACCURACY_TOLERANCE = 13;
+  const ACCURACY_SAMPLE_SPACING = 8;
+  const MIN_TRACE_ACCURACY = 70;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -121,6 +124,8 @@
   let output;
   let tracePoints = [];
   let traceProgress = 0;
+  let traceDistance = 0;
+  let accurateDistance = 0;
   let networkNodes;
   let scaleFactor = 2;
   let activeJoint = 'driver';
@@ -164,6 +169,8 @@
     isDragging = false;
     won = false;
     traceProgress = 1;
+    traceDistance = 0;
+    accurateDistance = 0;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -319,10 +326,41 @@
     return distance(point, { x: start.x + progress * dx, y: start.y + progress * dy });
   }
 
+  function distanceToBlueprint(point) {
+    let nearestDistance = Infinity;
+    for (let index = 1; index < tracePoints.length; index++) {
+      nearestDistance = Math.min(
+        nearestDistance,
+        distanceToSegment(point, tracePoints[index - 1], tracePoints[index]),
+      );
+    }
+    return nearestDistance;
+  }
+
+  function recordTraceAccuracy(start, end) {
+    const segmentLength = distance(start, end);
+    const sampleCount = Math.max(1, Math.ceil(segmentLength / ACCURACY_SAMPLE_SPACING));
+    const sampleLength = segmentLength / sampleCount;
+    for (let index = 0; index < sampleCount; index++) {
+      const progress = (index + .5) / sampleCount;
+      const sample = {
+        x: start.x + (end.x - start.x) * progress,
+        y: start.y + (end.y - start.y) * progress,
+      };
+      if (distanceToBlueprint(sample) <= ACCURACY_TOLERANCE) accurateDistance += sampleLength;
+    }
+    traceDistance += segmentLength;
+  }
+
+  function getTraceAccuracy() {
+    return traceDistance > 0 ? Math.round((accurateDistance / traceDistance) * 100) : null;
+  }
+
   function recordOutputMove(previousOutput) {
     if (distance(previousOutput, output) < .1) return;
     outputTrail.push({ ...output });
     if (outputTrail.length > 1600) outputTrail.shift();
+    if (traceProgress > 0) recordTraceAccuracy(previousOutput, output);
     while (
       traceProgress < tracePoints.length
       && distanceToSegment(tracePoints[traceProgress], previousOutput, output) <= TRACE_TOLERANCE
@@ -394,6 +432,8 @@
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
     }
     outputTrail.length = 0;
+    traceDistance = 0;
+    accurateDistance = 0;
     driver = driverForOutput(previousOutput);
     updateLinkage();
     traceProgress = distance(output, tracePoints[0]) <= TRACE_TOLERANCE ? 1 : 0;
@@ -910,7 +950,8 @@
     context.save();
     context.font = '800 10px "DM Sans", sans-serif';
     const progress = Math.floor((traceProgress / tracePoints.length) * 100);
-    const text = `${progress}% TRACED  ·  ${scaleFactor}×`;
+    const accuracy = getTraceAccuracy();
+    const text = `TRACE ${progress}% · ACC ${accuracy === null ? '—' : `${accuracy}%`} · ${scaleFactor}×`;
     const width = context.measureText(text).width + 24;
     context.fillStyle = 'rgba(15, 24, 27, .7)';
     context.beginPath();
@@ -964,20 +1005,26 @@
 
   function checkForWin() {
     if (won || traceProgress < tracePoints.length) return;
+    const accuracy = getTraceAccuracy() || 0;
+    const passed = accuracy >= MIN_TRACE_ACCURACY;
     won = true;
     isDragging = false;
     selectedJoint = null;
     canvas.classList.remove('is-dragging');
     createBurst(tracePoints[tracePoints.length - 1].x, tracePoints[tracePoints.length - 1].y);
-    resultText.textContent = levelIndex === levels.length - 1 ? 'The grove pattern is complete!' : 'Blueprint traced!';
+    resultText.textContent = passed
+      ? `${levelIndex === levels.length - 1 ? 'Grove complete' : 'Blueprint traced'} · ${accuracy}% accurate`
+      : `${accuracy}% accurate · ${MIN_TRACE_ACCURACY}% needed — retry`;
     resultBanner.classList.add('is-visible');
     resultBanner.setAttribute('aria-hidden', 'false');
-    objectiveText.textContent = `${patterns[level.pattern].name} traced · ${scaleFactor}× drawing · Level ${String(levelIndex + 1).padStart(2, '0')}`;
+    objectiveText.textContent = passed
+      ? `${patterns[level.pattern].name} traced · ${accuracy}% accuracy · ${scaleFactor}× drawing`
+      : `Trace accuracy ${accuracy}% · ${MIN_TRACE_ACCURACY}% needed. Restart and stay closer to the blueprint.`;
     nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
     for (const button of scaleButtons) button.disabled = true;
     inputHandleButton.disabled = true;
     outputHandleButton.disabled = true;
-    nextButton.hidden = false;
+    nextButton.hidden = !passed;
   }
 
   function drawFrame(timestamp) {

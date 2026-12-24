@@ -60,8 +60,8 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Match the miniature blueprint to the giant wall tracing target. Drag either glowing joint to draw a real-time cyan trail at 2, 3, or 4 times scale."></canvas>
-          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Start at green · draw the wall in cyan</div>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Match the miniature blueprint to the giant wall tracing target. Drag either glowing joint to draw a real-time cyan trail at 2, 3, or 4 times scale. Keep at least 70 percent of your trail within the target to complete the pattern."></canvas>
+          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Start at green · stay close to the wall</div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
             <span id="result-text">Blueprint traced!</span>
@@ -107,7 +107,7 @@
         <span class="how-divider" aria-hidden="true">·</span>
         <span><b>02</b> Trace the glowing wall line</span>
         <span class="how-divider" aria-hidden="true">·</span>
-        <span><b>03</b> Complete the pattern</span>
+        <span><b>03</b> Reach 70% accuracy</span>
       </footer>
     </main>
     <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
@@ -119,7 +119,7 @@
       <p class="dialog-intro">Copy a miniature fungal blueprint by tracing its giant glowing outline on the cavern wall.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><strong>Find the start</strong><small>Begin at the green marker. Compare the miniature blueprint with its larger wall outline.</small></div></li>
-        <li><span>02</span><div><strong>Trace the shape</strong><small>Move the input joint and follow the wall path with the glowing cyan output trail. Choose 2×, 3×, or 4× magnification.</small></div></li>
+        <li><span>02</span><div><strong>Trace accurately</strong><small>Keep the cyan trail close to the wall line. The canvas badge shows live accuracy; reach 70% or more to complete the pattern.</small></div></li>
         <li><span>03</span><div><strong>Use either control</strong><small>Drag a glowing joint or select a handle and use arrow keys. Press 1/2 on the canvas to switch.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
