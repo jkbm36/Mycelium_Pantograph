@@ -36,6 +36,15 @@
   const instructionsDialog = document.getElementById('instructions-dialog');
   const closeInstructionsButton = document.getElementById('close-instructions');
   const instructionsDoneButton = document.getElementById('instructions-done');
+  const runDialog = document.getElementById('run-dialog');
+  const runDialogKicker = document.getElementById('run-dialog-kicker');
+  const runDialogEmblem = document.getElementById('run-dialog-emblem');
+  const runDialogTitle = document.getElementById('run-dialog-title');
+  const runDialogMessage = document.getElementById('run-dialog-message');
+  const runDialogPrimaryButton = document.getElementById('run-dialog-primary');
+  const runDialogPrimaryLabel = document.getElementById('run-dialog-primary-label');
+  const runDialogPrimaryIcon = document.getElementById('run-dialog-primary-icon');
+  const runDialogMenuButton = document.getElementById('run-dialog-menu');
 
   const levels = [
     {
@@ -229,6 +238,7 @@
   let mostRecentlyUsedControl = null;
   let wallContactUntil = 0;
   let lastFungalParticleAt = 0;
+  let runDialogOutcome = null;
   const outputTrail = [];
   const particles = [];
   const fungalMotes = Array.from({ length: 34 }, (_, index) => ({
@@ -638,6 +648,7 @@
       for (const button of scaleButtons) button.disabled = true;
       inputHandleButton.disabled = true;
       outputHandleButton.disabled = true;
+      showRunDialog('game-over');
     } else {
       objectiveText.textContent = `Spore collision · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Wait for the obstacle to become dormant.`;
     }
@@ -802,7 +813,25 @@
     if (!animationId) animationId = window.requestAnimationFrame(drawFrame);
   }
 
+  function showRunDialog(outcome, accuracy = null) {
+    runDialogOutcome = outcome;
+    const isVictory = outcome === 'victory';
+    runDialog.classList.toggle('is-victory', isVictory);
+    runDialog.classList.toggle('is-game-over', !isVictory);
+    runDialogKicker.textContent = isVictory ? 'THE GROVE IS IN BLOOM' : 'THE GROVE WENT QUIET';
+    runDialogEmblem.textContent = isVictory ? '✦' : '↻';
+    runDialogTitle.textContent = isVictory ? 'Grove complete!' : 'Trail interrupted';
+    runDialogMessage.textContent = isVictory
+      ? `All ${levels.length} rooms restored · final trace ${accuracy}% accurate.`
+      : `No lives remain in level ${String(levelIndex + 1).padStart(2, '0')}. Restart the level and try a new path.`;
+    runDialogPrimaryLabel.textContent = isVictory ? 'Grow again' : 'Retry this level';
+    runDialogPrimaryIcon.textContent = isVictory ? '→' : '↻';
+    if (!runDialog.open) runDialog.showModal();
+    runDialogPrimaryButton.focus();
+  }
+
   function showMenu() {
+    if (runDialog.open) runDialog.close();
     gameIsVisible = false;
     isDragging = false;
     selectedJoint = null;
@@ -851,6 +880,15 @@
   instructionsButton.addEventListener('click', () => instructionsDialog.showModal());
   closeInstructionsButton.addEventListener('click', () => instructionsDialog.close());
   instructionsDoneButton.addEventListener('click', () => instructionsDialog.close());
+  runDialog.addEventListener('cancel', (event) => event.preventDefault());
+  runDialogPrimaryButton.addEventListener('click', () => {
+    const restartLevel = runDialogOutcome === 'game-over';
+    runDialog.close();
+    loadLevel(restartLevel ? levelIndex : 0, true);
+    showGame();
+    canvas.focus();
+  });
+  runDialogMenuButton.addEventListener('click', showMenu);
   restartGameButton.addEventListener('click', () => {
     loadLevel(0, true);
     showGame();
@@ -1695,6 +1733,7 @@
     const accuracy = getTraceAccuracy() || 0;
     const requiredAccuracy = level.accuracyRequirement || MIN_TRACE_ACCURACY;
     const passed = accuracy >= requiredAccuracy;
+    const finalLevelComplete = passed && levelIndex === levels.length - 1;
     if (!passed) lives = Math.max(0, lives - 1);
     won = true;
     isDragging = false;
@@ -1703,7 +1742,7 @@
     createBurst(tracePoints[tracePoints.length - 1].x, tracePoints[tracePoints.length - 1].y);
     updateHud();
     resultText.textContent = passed
-      ? `${levelIndex === levels.length - 1 ? 'Grove complete' : 'Blueprint traced'} · ${accuracy}% accurate`
+      ? `${finalLevelComplete ? 'Grove complete' : 'Blueprint traced'} · ${accuracy}% accurate`
       : lives > 0
         ? `${accuracy}% · life lost (${lives} left) — retry`
         : `${accuracy}% · no lives left — restart`;
@@ -1714,11 +1753,13 @@
       : lives > 0
         ? `Trace accuracy ${accuracy}% · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Restart and stay closer to the blueprint.`
         : 'No lives left. Restart this level for another try.';
-    nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
+    nextButtonText.textContent = 'Next level';
     for (const button of scaleButtons) button.disabled = true;
     inputHandleButton.disabled = true;
     outputHandleButton.disabled = true;
-    nextButton.hidden = !passed;
+    nextButton.hidden = !passed || finalLevelComplete;
+    if (finalLevelComplete) showRunDialog('victory', accuracy);
+    else if (!passed && lives === 0) showRunDialog('game-over');
   }
 
   function drawFrame(timestamp) {
