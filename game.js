@@ -59,14 +59,20 @@
     },
     {
       anchor: { x: 240, y: 355 },
-      pattern: 'mushroom',
+      pattern: 'mycelium',
       center: { x: 575, y: 265 },
       size: 84,
+      defaultScale: 3,
+      accuracyRequirement: 76,
+      sporeCycleMs: 5200,
+      sporeActiveMs: 1900,
+      sporeWarningMs: 750,
       spores: [
-        { x: 390, y: 190, offset: 900 },
-        { x: 790, y: 360, offset: 3200 },
+        { x: 390, y: 190, offset: 900, moveX: 36, moveY: 12, speed: .0011 },
+        { x: 790, y: 360, offset: 3200, moveX: 42, moveY: 28, speed: .00145 },
+        { x: 660, y: 155, offset: 4700, moveX: 22, moveY: 38, speed: .0018 },
       ],
-      hint: 'Trace the mushroom cap and stem from the green start marker.',
+      hint: 'Trace the branching mycelium pattern and avoid moving active spores.',
     },
     {
       anchor: { x: 260, y: 330 },
@@ -115,6 +121,16 @@
     return [Math.cos(angle) * radius, Math.sin(angle) * radius];
   });
   const patterns = {
+    mycelium: {
+      name: 'BRANCHING MYCELIUM',
+      points: [
+        [0, .62], [-.05, .38], [-.24, .28], [-.38, .08], [-.22, .12],
+        [-.08, .22], [-.16, -.02], [-.42, -.16], [-.18, -.14],
+        [-.04, -.04], [.12, -.18], [.38, -.12], [.22, -.06],
+        [.06, .02], [.18, .18], [.42, .1], [.26, .26],
+        [.08, .34], [.02, .62],
+      ],
+    },
     mushroom: {
       name: 'MUSHROOM',
       points: [
@@ -219,7 +235,7 @@
     if (index !== levelIndex || resetLives) lives = MAX_LIVES;
     levelIndex = index;
     level = levels[levelIndex];
-    scaleFactor = 2;
+    scaleFactor = level.defaultScale || 2;
     for (const button of scaleButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
       button.disabled = level.tutorial && Number(button.dataset.scale) !== 2;
@@ -508,10 +524,22 @@
 
   function getSporePhase(spore, timestamp) {
     const elapsed = Math.max(0, timestamp - sporeClockStart);
-    const cycleTime = ((elapsed + spore.offset) % SPORE_CYCLE_MS + SPORE_CYCLE_MS) % SPORE_CYCLE_MS;
-    if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS) return 'active';
-    if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS - SPORE_WARNING_MS) return 'warning';
+    const cycleMs = level.sporeCycleMs || SPORE_CYCLE_MS;
+    const activeMs = level.sporeActiveMs || SPORE_ACTIVE_MS;
+    const warningMs = level.sporeWarningMs || SPORE_WARNING_MS;
+    const cycleTime = ((elapsed + spore.offset) % cycleMs + cycleMs) % cycleMs;
+    if (cycleTime >= cycleMs - activeMs) return 'active';
+    if (cycleTime >= cycleMs - activeMs - warningMs) return 'warning';
     return 'dormant';
+  }
+
+  function getSporePosition(spore, timestamp) {
+    if (!spore.moveX && !spore.moveY) return { x: spore.x, y: spore.y };
+    const elapsed = Math.max(0, timestamp - sporeClockStart);
+    return {
+      x: spore.x + Math.sin(elapsed * spore.speed + spore.offset * .001) * spore.moveX,
+      y: spore.y + Math.cos(elapsed * spore.speed * .82 + spore.offset * .0013) * spore.moveY,
+    };
   }
 
   function damagePlayer(spore, sporeIndex, timestamp) {
@@ -550,8 +578,9 @@
     for (let index = 0; index < level.spores.length; index++) {
       const spore = level.spores[index];
       if (getSporePhase(spore, timestamp) !== 'active') continue;
-      if (distance(output, spore) <= SPORE_RADIUS) {
-        damagePlayer(spore, index, timestamp);
+      const position = getSporePosition(spore, timestamp);
+      if (distance(output, position) <= SPORE_RADIUS) {
+        damagePlayer(position, index, timestamp);
         if (won) return;
       }
     }
@@ -1147,6 +1176,7 @@
     if (!level.spores) return;
     for (let index = 0; index < level.spores.length; index++) {
       const spore = level.spores[index];
+      const position = getSporePosition(spore, time);
       const phase = getSporePhase(spore, time);
       const pulse = 1 + (Math.sin(time / 260 + index * 1.9) + 1) * .06;
       const active = phase === 'active';
@@ -1154,7 +1184,7 @@
       const dormant = phase === 'dormant';
 
       context.save();
-      context.translate(spore.x, spore.y);
+      context.translate(position.x, position.y);
       context.scale(pulse, pulse);
       context.shadowBlur = active ? 28 : warning ? 18 : 7;
       context.shadowColor = active
@@ -1391,7 +1421,8 @@
   function checkForWin() {
     if (won || traceProgress < tracePoints.length) return;
     const accuracy = getTraceAccuracy() || 0;
-    const passed = accuracy >= MIN_TRACE_ACCURACY;
+    const requiredAccuracy = level.accuracyRequirement || MIN_TRACE_ACCURACY;
+    const passed = accuracy >= requiredAccuracy;
     if (!passed) lives = Math.max(0, lives - 1);
     won = true;
     isDragging = false;
