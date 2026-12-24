@@ -12,6 +12,16 @@
   const resultText = document.getElementById('result-text');
   const resetButton = document.getElementById('reset-button');
   const nextButton = document.getElementById('next-button');
+  const menuScreen = document.getElementById('menu-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const howTo = document.getElementById('how-to');
+  const menuButton = document.getElementById('menu-button');
+  const startButton = document.getElementById('start-game');
+  const instructionsButton = document.getElementById('instructions-button');
+  const restartGameButton = document.getElementById('restart-game');
+  const instructionsDialog = document.getElementById('instructions-dialog');
+  const closeInstructionsButton = document.getElementById('close-instructions');
+  const instructionsDoneButton = document.getElementById('instructions-done');
 
   const levels = [
     {
@@ -77,6 +87,7 @@
   let shots = 0;
   let lastTime = 0;
   let animationId = 0;
+  let gameIsVisible = false;
   let dpr = 1;
   let viewScale = 1;
   let viewOffsetX = 0;
@@ -170,12 +181,43 @@
     pointer = null;
   }
 
+  function showGame() {
+    menuScreen.hidden = true;
+    gameScreen.hidden = false;
+    howTo.hidden = false;
+    menuButton.hidden = false;
+    gameIsVisible = true;
+    lastTime = 0;
+    resizeCanvas();
+    if (!animationId) animationId = window.requestAnimationFrame(drawFrame);
+  }
+
+  function showMenu() {
+    gameIsVisible = false;
+    if (animationId) window.cancelAnimationFrame(animationId);
+    animationId = 0;
+    lastTime = 0;
+    menuScreen.hidden = false;
+    gameScreen.hidden = true;
+    howTo.hidden = true;
+    menuButton.hidden = true;
+  }
+
   canvas.addEventListener('pointerdown', startAim);
   canvas.addEventListener('pointermove', moveAim);
   canvas.addEventListener('pointerup', releaseAim);
   canvas.addEventListener('pointercancel', releaseAim);
   resetButton.addEventListener('click', () => loadLevel(levelIndex));
   nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
+  startButton.addEventListener('click', showGame);
+  instructionsButton.addEventListener('click', () => instructionsDialog.showModal());
+  closeInstructionsButton.addEventListener('click', () => instructionsDialog.close());
+  instructionsDoneButton.addEventListener('click', () => instructionsDialog.close());
+  restartGameButton.addEventListener('click', () => {
+    loadLevel(0);
+    showGame();
+  });
+  menuButton.addEventListener('click', showMenu);
   window.addEventListener('resize', resizeCanvas);
 
   function drawBackground() {
@@ -664,7 +706,7 @@
   }
 
   function updatePhysics(dt) {
-    if (!ball.active || won) return;
+    if (!gameIsVisible || !ball.active || won) return;
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const step = dt / steps;
     for (let i = 0; i < steps; i++) {
@@ -738,10 +780,9 @@
   }
 
   function start() {
-    resizeCanvas();
     loadLevel(0);
     if (animationId) window.cancelAnimationFrame(animationId);
-    animationId = window.requestAnimationFrame(drawFrame);
+    animationId = 0;
   }
 
   start();

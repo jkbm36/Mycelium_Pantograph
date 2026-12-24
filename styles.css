@@ -64,6 +64,196 @@ button { font: inherit; }
   box-shadow: 0 20px 60px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18);
 }
 
+.menu-card {
+  position: relative;
+  display: grid;
+  min-height: 470px;
+  grid-template-columns: 1.05fr .95fr;
+  overflow: hidden;
+  border: 1px solid rgba(77, 91, 79, .76);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 79% 81%, rgba(86, 147, 101, .12), transparent 29rem),
+    linear-gradient(145deg, #1f2a2a, #172126);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+.menu-copy {
+  z-index: 1;
+  align-self: center;
+  padding: 52px 25px 48px 58px;
+}
+
+.menu-copy h1 {
+  font-size: clamp(36px, 5vw, 57px);
+  letter-spacing: -2.8px;
+  line-height: 1.04;
+}
+
+.menu-copy h1 span { color: #a4d990; }
+
+.menu-description {
+  max-width: 410px;
+  margin: 18px 0 25px;
+  color: #a3b2a5;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.menu-actions {
+  display: grid;
+  max-width: 330px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.menu-actions .button { min-height: 46px; }
+.menu-start { grid-column: 1 / -1; justify-content: flex-start; padding: 0 16px; font-size: 12px; }
+.menu-start > span:first-child { color: #e6d18b; }
+.button-arrow { margin-left: auto; font-size: 16px; }
+.menu-secondary { color: #c3d0c3; }
+.menu-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 25px;
+  color: #829287;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.menu-meta i { width: 3px; height: 3px; border-radius: 50%; background: #d3b370; }
+
+.menu-art {
+  position: relative;
+  min-height: 470px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 55% 71%, rgba(98, 156, 99, .17), transparent 47%),
+    radial-gradient(ellipse at 51% 37%, rgba(100, 91, 153, .13), transparent 46%),
+    linear-gradient(180deg, rgba(14, 22, 29, .2), rgba(11, 19, 23, .42));
+}
+
+.menu-art::before {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(185, 210, 156, .42) .8px, transparent .8px);
+  background-position: 13px 10px;
+  background-size: 47px 43px;
+  content: "";
+  opacity: .35;
+}
+
+.art-moon {
+  position: absolute;
+  top: 16%;
+  right: 24%;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #d3d9b7;
+  box-shadow: 0 0 25px rgba(204, 223, 172, .38), 0 0 75px rgba(140, 188, 132, .18);
+  opacity: .79;
+}
+
+.art-glow { position: absolute; border-radius: 50%; filter: blur(1px); }
+.art-glow-one { right: 23%; bottom: 23%; width: 100px; height: 32px; background: rgba(91, 211, 157, .2); filter: blur(19px); }
+.art-glow-two { left: 22%; bottom: 17%; width: 85px; height: 30px; background: rgba(217, 115, 165, .16); filter: blur(16px); }
+.art-spore { position: absolute; z-index: 2; width: 4px; height: 4px; border-radius: 50%; background: #d5efaa; box-shadow: 0 0 9px 3px rgba(196, 234, 151, .35); }
+.spore-one { top: 39%; left: 24%; }
+.spore-two { top: 51%; right: 19%; width: 3px; height: 3px; }
+.spore-three { top: 61%; left: 48%; width: 3px; height: 3px; }
+
+.art-ground {
+  position: absolute;
+  right: -10%;
+  bottom: -16px;
+  left: -10%;
+  height: 31%;
+  border-top: 2px solid rgba(160, 190, 133, .45);
+  border-radius: 50% 50% 0 0 / 24% 24% 0 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(95, 140, 89, .26), transparent 67%),
+    linear-gradient(180deg, #26342e, #151e22 72%);
+}
+
+.art-ground::after {
+  position: absolute;
+  top: 19px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgba(144, 171, 120, .15);
+  content: "";
+}
+
+.art-root {
+  position: absolute;
+  top: -19%;
+  width: 82px;
+  height: 52%;
+  border-right: 7px solid rgba(119, 130, 91, .54);
+  border-radius: 50%;
+  transform: rotate(20deg);
+}
+
+.art-root-left { left: 10%; }
+.art-root-right { right: 5%; width: 116px; height: 59%; transform: rotate(-24deg); }
+
+.art-mushroom { position: absolute; z-index: 2; bottom: 20%; width: 66px; height: 96px; }
+.art-mushroom-small { left: 19%; transform: scale(.74); transform-origin: bottom center; }
+.art-mushroom-large { right: 23%; bottom: 20%; transform: scale(1.13); transform-origin: bottom center; }
+.art-mushroom-purple { right: 7%; bottom: 19%; transform: scale(.68); transform-origin: bottom center; }
+.mushroom-stem {
+  position: absolute;
+  bottom: 0;
+  left: 27px;
+  width: 14px;
+  height: 48px;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(90deg, #82917c, #e1d7ad 48%, #889782);
+}
+
+.mushroom-cap {
+  position: absolute;
+  z-index: 1;
+  bottom: 37px;
+  left: 2px;
+  width: 64px;
+  height: 36px;
+  border: 1px solid rgba(255, 242, 205, .42);
+  border-radius: 38px 38px 13px 13px;
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255,255,255,.92) 0 2px, transparent 3px),
+    radial-gradient(circle at 55% 22%, rgba(255,244,207,.85) 0 2px, transparent 3px),
+    radial-gradient(circle at 73% 44%, rgba(255,255,255,.75) 0 1.5px, transparent 2.5px),
+    linear-gradient(145deg, #dc91a7, #a54f78);
+  box-shadow: 0 0 18px rgba(236, 111, 164, .45), 0 0 47px rgba(221, 100, 159, .25);
+}
+
+.art-mushroom-large .mushroom-cap {
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255,255,255,.92) 0 2px, transparent 3px),
+    radial-gradient(circle at 55% 22%, rgba(255,244,207,.85) 0 2px, transparent 3px),
+    radial-gradient(circle at 73% 44%, rgba(255,255,255,.75) 0 1.5px, transparent 2.5px),
+    linear-gradient(145deg, #94d9ae, #478b71);
+  box-shadow: 0 0 20px rgba(103, 241, 178, .44), 0 0 54px rgba(84, 220, 160, .24);
+}
+
+.art-mushroom-purple .mushroom-cap {
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255,255,255,.92) 0 2px, transparent 3px),
+    radial-gradient(circle at 55% 22%, rgba(255,244,207,.85) 0 2px, transparent 3px),
+    radial-gradient(circle at 73% 44%, rgba(255,255,255,.75) 0 1.5px, transparent 2.5px),
+    linear-gradient(145deg, #c0a3ed, #765aa9);
+  box-shadow: 0 0 18px rgba(176, 142, 255, .45), 0 0 48px rgba(157, 121, 238, .24);
+}
+
+.top-actions { display: flex; align-items: center; gap: 18px; }
+.menu-nav-button { min-height: 34px; }
+.menu-nav-button[hidden] { display: none; }
+.menu-card[hidden], .game-card[hidden], .how-to[hidden] { display: none; }
+
 .game-heading {
   display: flex;
   align-items: center;
@@ -232,6 +422,43 @@ canvas {
 .button-primary:hover { background: var(--green-dark); }
 .button[hidden] { display: none; }
 
+.instructions-dialog {
+  width: min(100% - 32px, 480px);
+  padding: 28px;
+  border: 1px solid #495a4d;
+  border-radius: 18px;
+  color: #e8eee2;
+  background: linear-gradient(145deg, #202c2b, #172126);
+  box-shadow: 0 25px 90px rgba(0, 0, 0, .6);
+}
+
+.instructions-dialog::backdrop { background: rgba(6, 11, 15, .76); backdrop-filter: blur(5px); }
+.dialog-top { display: flex; align-items: center; justify-content: space-between; }
+.dialog-top .eyebrow { margin-bottom: 0; }
+.dialog-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #3c4b42;
+  border-radius: 9px;
+  color: #c2d0c1;
+  background: #202b2b;
+  cursor: pointer;
+  font-size: 22px;
+}
+
+.dialog-close:hover { background: #2a3932; }
+.instructions-dialog h2 { margin: 20px 0 7px; font-family: 'Manrope', sans-serif; font-size: 27px; letter-spacing: -1px; }
+.dialog-intro { margin: 0; color: #a2b1a3; font-size: 13px; line-height: 1.6; }
+.instruction-list { display: grid; gap: 17px; margin: 24px 0; padding: 0; list-style: none; }
+.instruction-list li { display: flex; align-items: flex-start; gap: 13px; }
+.instruction-list li > span { display: grid; width: 31px; height: 31px; flex: 0 0 31px; place-items: center; border: 1px solid #405447; border-radius: 9px; color: #a9d8a5; background: #26362e; font-size: 10px; font-weight: 800; }
+.instruction-list strong, .instruction-list small { display: block; }
+.instruction-list strong { margin: 1px 0 4px; color: #e6eee0; font-size: 13px; }
+.instruction-list small { color: #9baa9c; font-size: 11px; line-height: 1.55; }
+.dialog-done { width: 100%; min-height: 43px; }
+
 .how-to {
   display: flex;
   align-items: center;
@@ -251,6 +478,19 @@ canvas {
   .topbar { margin-bottom: 19px; }
   .brand { font-size: 17px; }
   .top-note { font-size: 10px; }
+  .top-actions { gap: 9px; }
+  .menu-nav-button { min-height: 32px; padding: 0 9px; font-size: 10px; }
+  .menu-card { min-height: 0; grid-template-columns: 1fr; border-radius: 17px; }
+  .menu-copy { padding: 34px 25px 28px; }
+  .menu-copy h1 { font-size: clamp(37px, 10vw, 48px); }
+  .menu-description { margin: 14px 0 20px; font-size: 13px; }
+  .menu-actions { max-width: none; }
+  .menu-meta { margin-top: 19px; font-size: 9px; }
+  .menu-art { min-height: 205px; }
+  .art-moon { top: 13%; right: 26%; width: 51px; height: 51px; }
+  .art-mushroom { bottom: 19%; transform: scale(.64); transform-origin: bottom center; }
+  .art-mushroom-large { right: 24%; bottom: 19%; transform: scale(.8); transform-origin: bottom center; }
+  .art-mushroom-purple { right: 8%; bottom: 18%; transform: scale(.53); transform-origin: bottom center; }
   .game-card { padding: 21px 15px 15px; border-radius: 17px; }
   .game-heading { padding-bottom: 15px; }
   h1 { letter-spacing: -1px; }
@@ -266,6 +506,9 @@ canvas {
 
 @media (max-width: 380px) {
   .top-note { max-width: 110px; text-align: right; }
+  .top-actions .top-note { display: none; }
+  .menu-copy { padding-right: 19px; padding-left: 19px; }
+  .menu-meta { gap: 7px; font-size: 8px; }
   .game-card { padding-right: 11px; padding-left: 11px; }
   .how-divider { display: none; }
 }

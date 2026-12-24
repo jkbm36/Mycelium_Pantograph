@@ -14,10 +14,43 @@
           <span class="brand-mark" aria-hidden="true">✳</span>
           <span>orbit <i>&amp;</i> bloom</span>
         </a>
-        <div class="top-note"><span class="sparkle" aria-hidden="true">✦</span> A tiny physics playground</div>
+        <div class="top-actions">
+          <div class="top-note"><span class="sparkle" aria-hidden="true">✦</span> A tiny physics playground</div>
+          <button class="button button-quiet menu-nav-button" id="menu-button" type="button" hidden>← Main menu</button>
+        </div>
       </header>
 
-      <section class="game-card" aria-label="Physics puzzle game">
+      <section class="menu-card" id="menu-screen" aria-labelledby="menu-title">
+        <div class="menu-copy">
+          <p class="eyebrow">A GLOWING LITTLE ADVENTURE</p>
+          <h1 id="menu-title">Find your way<br>through the <span>grove.</span></h1>
+          <p class="menu-description">Aim, launch, and follow the fireflies through a quiet world of roots and mushrooms.</p>
+          <div class="menu-actions">
+            <button class="button button-primary menu-start" id="start-game" type="button">
+              <span aria-hidden="true">✦</span> Start Game <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="button button-quiet menu-secondary" id="instructions-button" type="button">Instructions</button>
+            <button class="button button-quiet menu-secondary" id="restart-game" type="button"><span aria-hidden="true">↻</span> Restart</button>
+          </div>
+          <div class="menu-meta"><span>4 handcrafted levels</span><i aria-hidden="true"></i><span>Made for curious minds</span></div>
+        </div>
+        <div class="menu-art" aria-hidden="true">
+          <div class="art-moon"></div>
+          <div class="art-glow art-glow-one"></div>
+          <div class="art-glow art-glow-two"></div>
+          <div class="art-spore spore-one"></div>
+          <div class="art-spore spore-two"></div>
+          <div class="art-spore spore-three"></div>
+          <div class="art-mushroom art-mushroom-small"><span class="mushroom-cap"></span><span class="mushroom-stem"></span></div>
+          <div class="art-mushroom art-mushroom-large"><span class="mushroom-cap"></span><span class="mushroom-stem"></span></div>
+          <div class="art-mushroom art-mushroom-purple"><span class="mushroom-cap"></span><span class="mushroom-stem"></span></div>
+          <div class="art-ground"></div>
+          <div class="art-root art-root-left"></div>
+          <div class="art-root art-root-right"></div>
+        </div>
+      </section>
+
+      <section class="game-card" id="game-screen" aria-label="Physics puzzle game" hidden>
         <div class="game-heading">
           <div>
             <p class="eyebrow">AIM · LAUNCH · DISCOVER</p>
@@ -31,7 +64,7 @@
           <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↙</span> Pull back, then let go</div>
           <div class="result-banner" id="result-banner" aria-live="polite">
             <span class="result-icon" aria-hidden="true">✦</span>
-            <span id="result-text">Lovely shot!Wonderful</span>
+            <span id="result-text">Lovely shot!</span>
           </div>
         </div>
 
@@ -41,8 +74,8 @@
             <span id="objective-text">Collect the star, then find the portal.</span>
           </div>
           <div class="controls">
-            <button class="button button-quiet" id="reset-button" type="button" aria-label="Reset level">
-              <span aria-hidden="true">↻</span> Reset
+            <button class="button button-quiet" id="reset-button" type="button" aria-label="Restart level">
+              <span aria-hidden="true">↻</span> Restart
             </button>
             <button class="button button-primary" id="next-button" type="button" hidden>
               Next level <span aria-hidden="true">→</span>
@@ -51,7 +84,7 @@
         </div>
       </section>
 
-      <footer class="how-to">
+      <footer class="how-to" id="how-to" hidden>
         <span><b>01</b> Drag back to aim</span>
         <span class="how-divider" aria-hidden="true">·</span>
         <span><b>02</b> Release to launch</span>
@@ -59,6 +92,20 @@
         <span><b>03</b> Collect ✦ and reach the portal</span>
       </footer>
     </main>
+    <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
+      <div class="dialog-top">
+        <p class="eyebrow">A FEW TIPS FOR THE TRAIL</p>
+        <button class="dialog-close" id="close-instructions" type="button" aria-label="Close instructions">×</button>
+      </div>
+      <h2 id="instructions-title">How to play</h2>
+      <p class="dialog-intro">A little aim, a little luck, and a glowing path home.</p>
+      <ol class="instruction-list">
+        <li><span>01</span><div><strong>Pull back</strong><small>Drag the glowing orb away from the slingshot to aim.</small></div></li>
+        <li><span>02</span><div><strong>Let go</strong><small>Release to launch. Pull farther for a stronger shot.</small></div></li>
+        <li><span>03</span><div><strong>Find the glow</strong><small>Collect the golden star, then guide your orb into the portal.</small></div></li>
+      </ol>
+      <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
+    </dialog>
     <script src="game.js"></script>
   </body>
 </html>
