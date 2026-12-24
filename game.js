@@ -990,8 +990,8 @@
     drawBackground();
     drawDecor(timestamp);
     drawWallTarget(timestamp);
-    drawTrail();
     drawNetwork();
+    drawTrail(timestamp);
     drawBlueprintPanel();
     drawBadge();
     drawParticles(dt);
