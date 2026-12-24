@@ -51,6 +51,10 @@
           { x: 563.1, y: 301.4 },
         ],
       },
+      spores: [
+        { x: 690, y: 190, offset: 0 },
+        { x: 710, y: 420, offset: 2100 },
+      ],
       hint: 'Alignment 1/3: Move the amber input and land the cyan output on pad 1.',
     },
     {
@@ -58,6 +62,10 @@
       pattern: 'mushroom',
       center: { x: 575, y: 265 },
       size: 84,
+      spores: [
+        { x: 390, y: 190, offset: 900 },
+        { x: 790, y: 360, offset: 3200 },
+      ],
       hint: 'Trace the mushroom cap and stem from the green start marker.',
     },
     {
@@ -65,6 +73,10 @@
       pattern: 'star',
       center: { x: 575, y: 260 },
       size: 78,
+      spores: [
+        { x: 420, y: 390, offset: 1500 },
+        { x: 760, y: 180, offset: 3600 },
+      ],
       hint: 'Follow the star points in order; the miniature blueprint shows the route.',
     },
     {
@@ -72,6 +84,10 @@
       pattern: 'leaf',
       center: { x: 555, y: 260 },
       size: 95,
+      spores: [
+        { x: 385, y: 205, offset: 500 },
+        { x: 790, y: 410, offset: 2700 },
+      ],
       hint: 'Trace the long leaf outline without lifting the glowing output.',
     },
     {
@@ -79,6 +95,10 @@
       pattern: 'fern',
       center: { x: 570, y: 270 },
       size: 90,
+      spores: [
+        { x: 350, y: 410, offset: 1200 },
+        { x: 805, y: 210, offset: 3000 },
+      ],
       hint: 'Follow the winding fern from its base all the way to the tip.',
     },
   ];
@@ -133,6 +153,11 @@
   const MAX_LIVES = 3;
   const ALIGNMENT_RADIUS = 22;
   const TUTORIAL_ALIGNMENT_WEIGHT = 40;
+  const SPORE_CYCLE_MS = 6500;
+  const SPORE_ACTIVE_MS = 2300;
+  const SPORE_WARNING_MS = 900;
+  const SPORE_RADIUS = 19;
+  const SPORE_HIT_COOLDOWN_MS = 1400;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -174,6 +199,8 @@
   let viewScale = 1;
   let viewOffsetX = 0;
   let viewOffsetY = 0;
+  let lastSporeHitTime = -Infinity;
+  let lastHitSporeIndex = -1;
   const outputTrail = [];
   const particles = [];
 
@@ -211,6 +238,8 @@
     traceProgress = level.tutorial ? 0 : 1;
     traceDistance = 0;
     accurateDistance = 0;
+    lastSporeHitTime = -Infinity;
+    lastHitSporeIndex = -1;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -457,6 +486,8 @@
     if (distance(previousOutput, output) < .1) return;
     outputTrail.push({ ...output });
     if (outputTrail.length > 1600) outputTrail.shift();
+    checkSporeCollisions(performance.now());
+    if (won) return;
     if (level.tutorial && tutorialPhase === 'alignment') {
       checkTutorialAlignment();
       updateHud();
@@ -471,6 +502,56 @@
     }
     updateHud();
     checkForWin();
+  }
+
+  function getSporePhase(spore, timestamp) {
+    const cycleTime = ((timestamp + spore.offset) % SPORE_CYCLE_MS + SPORE_CYCLE_MS) % SPORE_CYCLE_MS;
+    if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS) return 'active';
+    if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS - SPORE_WARNING_MS) return 'warning';
+    return 'dormant';
+  }
+
+  function damagePlayer(spore, sporeIndex, timestamp) {
+    if (won || timestamp - lastSporeHitTime < SPORE_HIT_COOLDOWN_MS) return;
+    if (sporeIndex === lastHitSporeIndex && timestamp - lastSporeHitTime < SPORE_HIT_COOLDOWN_MS) return;
+    lives = Math.max(0, lives - 1);
+    lastSporeHitTime = timestamp;
+    lastHitSporeIndex = sporeIndex;
+    createBurst(spore.x, spore.y);
+    updateHud();
+    tipMessage.textContent = lives > 0
+      ? `Spore hit · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining`
+      : 'No lives left · restart the level';
+    tip.classList.remove('is-hidden');
+
+    if (lives === 0) {
+      won = true;
+      isDragging = false;
+      selectedJoint = null;
+      canvas.classList.remove('is-dragging');
+      resultText.textContent = 'Spore impact · no lives left';
+      resultBanner.classList.add('is-visible');
+      resultBanner.setAttribute('aria-hidden', 'false');
+      objectiveText.textContent = 'Dormant spores activated — restart and avoid the glowing red barriers.';
+      nextButton.hidden = true;
+      for (const button of scaleButtons) button.disabled = true;
+      inputHandleButton.disabled = true;
+      outputHandleButton.disabled = true;
+    } else {
+      objectiveText.textContent = `Spore collision · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Wait for the obstacle to become dormant.`;
+    }
+  }
+
+  function checkSporeCollisions(timestamp) {
+    if (!gameIsVisible || won || !level.spores) return;
+    for (let index = 0; index < level.spores.length; index++) {
+      const spore = level.spores[index];
+      if (getSporePhase(spore, timestamp) !== 'active') continue;
+      if (distance(output, spore) <= SPORE_RADIUS) {
+        damagePlayer(spore, index, timestamp);
+        if (won) return;
+      }
+    }
   }
 
   function endJointDrag(event) {
@@ -1059,6 +1140,53 @@
     context.restore();
   }
 
+  function drawDormantSpores(time) {
+    if (!level.spores) return;
+    for (let index = 0; index < level.spores.length; index++) {
+      const spore = level.spores[index];
+      const phase = getSporePhase(spore, time);
+      const pulse = 1 + (Math.sin(time / 260 + index * 1.9) + 1) * .06;
+      const active = phase === 'active';
+      const warning = phase === 'warning';
+      const dormant = phase === 'dormant';
+
+      context.save();
+      context.translate(spore.x, spore.y);
+      context.scale(pulse, pulse);
+      context.shadowBlur = active ? 28 : warning ? 18 : 7;
+      context.shadowColor = active
+        ? 'rgba(255, 82, 126, .95)'
+        : warning ? 'rgba(255, 190, 92, .82)' : 'rgba(136, 143, 168, .28)';
+
+      context.fillStyle = active
+        ? 'rgba(190, 53, 96, .58)'
+        : warning ? 'rgba(172, 124, 58, .34)' : 'rgba(92, 99, 119, .24)';
+      context.strokeStyle = active ? '#ff789c' : warning ? '#eac06d' : '#7d8798';
+      context.lineWidth = active ? 3 : warning ? 2 : 1.5;
+      context.beginPath();
+      context.arc(0, 0, active ? 18 : warning ? 16 : 13, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+
+      context.shadowBlur = 0;
+      context.fillStyle = active ? '#ffd0dc' : warning ? '#f5dba2' : '#adb4c2';
+      for (let dot = 0; dot < 6; dot++) {
+        const angle = dot * Math.PI / 3 + time / 1800;
+        const radius = dormant ? 6 : active ? 9 : 7;
+        context.beginPath();
+        context.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, dormant ? 1.8 : 2.2, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      context.fillStyle = active ? '#ffb1c4' : warning ? '#f3d092' : '#99a1b1';
+      context.font = '800 7px "DM Sans", sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(active ? 'ACTIVE' : warning ? 'RISING' : 'DORMANT', 0, 29);
+      context.restore();
+    }
+  }
+
   function drawTrail(time) {
     if (outputTrail.length < 2) return;
     const pulse = .8 + (Math.sin(time / 180) + 1) * .1;
@@ -1298,11 +1426,13 @@
     drawTutorialRoom();
     drawDecor(timestamp);
     drawWallTarget(timestamp);
+    drawDormantSpores(timestamp);
     drawNetwork();
     drawTrail(timestamp);
     drawBlueprintPanel();
     drawBadge();
     drawParticles(dt);
+    checkSporeCollisions(timestamp);
     animationId = window.requestAnimationFrame(drawFrame);
   }
 
