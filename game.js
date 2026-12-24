@@ -174,6 +174,9 @@
   const SPORE_WARNING_MS = 900;
   const SPORE_RADIUS = 19;
   const SPORE_HIT_COOLDOWN_MS = 1400;
+  const EMP_CYCLE_MS = 9000;
+  const EMP_ACTIVE_MS = 1800;
+  const EMP_WARNING_MS = 1000;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -218,6 +221,10 @@
   let lastSporeHitTime = -Infinity;
   let lastHitSporeIndex = -1;
   let sporeClockStart = 0;
+  let empClockStart = 0;
+  let empLockedControl = null;
+  let empLastPhase = 'dormant';
+  let mostRecentlyUsedControl = null;
   const outputTrail = [];
   const particles = [];
 
@@ -258,6 +265,10 @@
     lastSporeHitTime = -Infinity;
     lastHitSporeIndex = -1;
     sporeClockStart = performance.now();
+    empClockStart = performance.now();
+    empLockedControl = null;
+    empLastPhase = 'dormant';
+    mostRecentlyUsedControl = scaleButtons.find((button) => Number(button.dataset.scale) === scaleFactor) || null;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -383,6 +394,8 @@
     if (Math.min(driverDistance, outputDistance) > hitRadius) return;
 
     selectedJoint = driverDistance <= outputDistance ? 'driver' : 'output';
+    mostRecentlyUsedControl = selectedJoint === 'driver' ? inputHandleButton : outputHandleButton;
+    if (empLastPhase === 'active' && empLockedControl === mostRecentlyUsedControl) return;
     setActiveJoint(selectedJoint);
     isDragging = true;
     canvas.classList.add('is-dragging');
@@ -586,6 +599,44 @@
     }
   }
 
+  function getEmpPhase(timestamp) {
+    const elapsed = Math.max(0, timestamp - empClockStart);
+    const cycleTime = elapsed % EMP_CYCLE_MS;
+    if (cycleTime >= EMP_CYCLE_MS - EMP_ACTIVE_MS) return 'active';
+    if (cycleTime >= EMP_CYCLE_MS - EMP_ACTIVE_MS - EMP_WARNING_MS) return 'warning';
+    return 'dormant';
+  }
+
+  function updateEmpPulse(timestamp) {
+    const phase = getEmpPhase(timestamp);
+    if (phase === 'active' && empLastPhase !== 'active') {
+      empLockedControl = mostRecentlyUsedControl;
+      tipMessage.textContent = empLockedControl
+        ? 'EMP pulse · recently used switch temporarily locked'
+        : 'EMP pulse · switch controls temporarily disrupted';
+      tip.classList.remove('is-hidden');
+    }
+
+    if (phase !== 'active' && empLastPhase === 'active') {
+      empLockedControl = null;
+      tipMessage.textContent = level.tutorial
+        ? 'Align the cyan output with each numbered pad'
+        : 'EMP cleared · controls restored';
+    }
+
+    empLastPhase = phase;
+
+    for (const button of scaleButtons) {
+      const tutorialLocked = level.tutorial && Number(button.dataset.scale) !== 2;
+      button.disabled = won || tutorialLocked || (phase === 'active' && button === empLockedControl);
+      button.classList.toggle('is-emp-locked', phase === 'active' && button === empLockedControl);
+    }
+    inputHandleButton.disabled = won || (phase === 'active' && empLockedControl === inputHandleButton);
+    outputHandleButton.disabled = won || (phase === 'active' && empLockedControl === outputHandleButton);
+    inputHandleButton.classList.toggle('is-emp-locked', phase === 'active' && empLockedControl === inputHandleButton);
+    outputHandleButton.classList.toggle('is-emp-locked', phase === 'active' && empLockedControl === outputHandleButton);
+  }
+
   function endJointDrag(event) {
     if (!isDragging) return;
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -602,6 +653,8 @@
 
   function moveActiveJoint(offsetX, offsetY) {
     if (!gameIsVisible || won) return;
+    const activeControl = activeJoint === 'driver' ? inputHandleButton : outputHandleButton;
+    if (empLastPhase === 'active' && empLockedControl === activeControl) return;
     const previousOutput = { ...output };
     if (activeJoint === 'output') {
       driver = {
@@ -633,7 +686,11 @@
   function handleCanvasKeydown(event) {
     if (!gameIsVisible || won) return;
     if (event.key === '1' || event.key === '2') {
-      setActiveJoint(event.key === '1' ? 'driver' : 'output');
+      const joint = event.key === '1' ? 'driver' : 'output';
+      const control = joint === 'driver' ? inputHandleButton : outputHandleButton;
+      mostRecentlyUsedControl = control;
+      if (empLastPhase === 'active' && empLockedControl === control) return;
+      setActiveJoint(joint);
       event.preventDefault();
       return;
     }
@@ -642,6 +699,10 @@
 
   function setScale(nextScale) {
     if (won || scaleFactor === nextScale) return;
+    const button = scaleButtons.find((candidate) => Number(candidate.dataset.scale) === nextScale);
+    if (button && button.disabled) return;
+    if (empLastPhase === 'active' && empLockedControl === button) return;
+    mostRecentlyUsedControl = button || null;
     if (level.tutorial && nextScale !== 2) {
       objectiveText.textContent = 'Level 1 is a 2× calibration: keep the drawing scale fixed while you learn alignment.';
       return;
@@ -703,10 +764,22 @@
   canvas.addEventListener('pointerup', endJointDrag);
   canvas.addEventListener('pointercancel', endJointDrag);
   canvas.addEventListener('keydown', handleCanvasKeydown);
-  inputHandleButton.addEventListener('focus', () => setActiveJoint('driver'));
-  outputHandleButton.addEventListener('focus', () => setActiveJoint('output'));
-  inputHandleButton.addEventListener('click', () => setActiveJoint('driver'));
-  outputHandleButton.addEventListener('click', () => setActiveJoint('output'));
+  inputHandleButton.addEventListener('focus', () => {
+    mostRecentlyUsedControl = inputHandleButton;
+    if (!(empLastPhase === 'active' && empLockedControl === inputHandleButton)) setActiveJoint('driver');
+  });
+  outputHandleButton.addEventListener('focus', () => {
+    mostRecentlyUsedControl = outputHandleButton;
+    if (!(empLastPhase === 'active' && empLockedControl === outputHandleButton)) setActiveJoint('output');
+  });
+  inputHandleButton.addEventListener('click', () => {
+    mostRecentlyUsedControl = inputHandleButton;
+    if (!(empLastPhase === 'active' && empLockedControl === inputHandleButton)) setActiveJoint('driver');
+  });
+  outputHandleButton.addEventListener('click', () => {
+    mostRecentlyUsedControl = outputHandleButton;
+    if (!(empLastPhase === 'active' && empLockedControl === outputHandleButton)) setActiveJoint('output');
+  });
   inputHandleButton.addEventListener('keydown', handleSelectorKeydown);
   outputHandleButton.addEventListener('keydown', handleSelectorKeydown);
   for (const button of scaleButtons) {
@@ -1172,6 +1245,54 @@
     context.restore();
   }
 
+  function drawEmpPulse(time) {
+    const phase = getEmpPhase(time);
+    if (phase === 'dormant') return;
+
+    const elapsed = Math.max(0, time - empClockStart);
+    const cycleTime = elapsed % EMP_CYCLE_MS;
+    const progress = phase === 'warning'
+      ? (cycleTime - (EMP_CYCLE_MS - EMP_ACTIVE_MS - EMP_WARNING_MS)) / EMP_WARNING_MS
+      : (cycleTime - (EMP_CYCLE_MS - EMP_ACTIVE_MS)) / EMP_ACTIVE_MS;
+    const clamped = clamp(progress, 0, 1);
+    const warning = phase === 'warning';
+    const radius = 80 + clamped * (warning ? 260 : 430);
+
+    context.save();
+    context.strokeStyle = warning
+      ? `rgba(232, 184, 104, ${.62 * (1 - clamped)})`
+      : `rgba(116, 229, 255, ${.72 * (1 - clamped)})`;
+    context.lineWidth = warning ? 3 : 5;
+    context.setLineDash(warning ? [14, 10] : [5, 7]);
+    context.shadowColor = warning ? 'rgba(241, 190, 112, .8)' : 'rgba(74, 220, 255, .9)';
+    context.shadowBlur = 18;
+    context.beginPath();
+    context.arc(WIDTH / 2, HEIGHT / 2, radius, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+    context.restore();
+
+    if (phase === 'active' && empLockedControl) {
+      const label = empLockedControl.classList.contains('scale-selector')
+        ? `${empLockedControl.textContent.trim()} LOCKED`
+        : empLockedControl === inputHandleButton ? 'INPUT SWITCH LOCKED' : 'OUTPUT SWITCH LOCKED';
+      context.save();
+      context.font = '800 11px "DM Sans", sans-serif';
+      context.textAlign = 'center';
+      context.fillStyle = 'rgba(20, 31, 36, .92)';
+      const width = context.measureText(label).width + 30;
+      context.beginPath();
+      context.roundRect(WIDTH / 2 - width / 2, 58, width, 28, 14);
+      context.fill();
+      context.strokeStyle = 'rgba(116, 229, 255, .48)';
+      context.stroke();
+      context.fillStyle = '#aeeeff';
+      context.textBaseline = 'middle';
+      context.fillText(label, WIDTH / 2, 72);
+      context.restore();
+    }
+  }
+
   function drawDormantSpores(time) {
     if (!level.spores) return;
     for (let index = 0; index < level.spores.length; index++) {
@@ -1459,6 +1580,8 @@
     drawBackground();
     drawTutorialRoom();
     drawDecor(timestamp);
+    updateEmpPulse(timestamp);
+    drawEmpPulse(timestamp);
     drawWallTarget(timestamp);
     drawDormantSpores(timestamp);
     drawNetwork();
