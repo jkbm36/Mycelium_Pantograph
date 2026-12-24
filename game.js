@@ -18,6 +18,8 @@
   const tipMessage = document.getElementById('canvas-tip-message');
   const resultBanner = document.getElementById('result-banner');
   const resultText = document.getElementById('result-text');
+  const gameTitleLead = document.getElementById('game-title-lead');
+  const gameTitleFocus = document.getElementById('game-title-focus');
   const resetButton = document.getElementById('reset-button');
   const nextButton = document.getElementById('next-button');
   const nextButtonText = document.getElementById('next-button-text');
@@ -192,8 +194,10 @@
     scaleFactor = 2;
     for (const button of scaleButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
-      button.disabled = false;
+      button.disabled = level.tutorial && Number(button.dataset.scale) !== 2;
     }
+    gameTitleLead.textContent = level.tutorial ? 'Controlled' : 'Trace the';
+    gameTitleFocus.textContent = level.tutorial ? 'tutorial room.' : 'blueprint.';
     tutorialPhase = level.tutorial ? 'alignment' : 'trace';
     tutorialAlignmentIndex = 0;
     tracePoints = buildTracePoints(level);
@@ -525,6 +529,10 @@
 
   function setScale(nextScale) {
     if (won || scaleFactor === nextScale) return;
+    if (level.tutorial && nextScale !== 2) {
+      objectiveText.textContent = 'Level 1 is a 2× calibration: keep the drawing scale fixed while you learn alignment.';
+      return;
+    }
     const previousOutput = { ...output };
     scaleFactor = nextScale;
     for (const button of scaleButtons) {
@@ -974,6 +982,7 @@
       context.font = '600 8px "DM Sans", sans-serif';
       context.fillText('MOVE AMBER INPUT', panel.x + 13, panel.y + 39);
       context.fillText('LAND CYAN OUTPUT ON PADS', panel.x + 13, panel.y + 51);
+      context.fillText('FIXED 2× DRAWING SCALE', panel.x + 13, panel.y + 63);
 
       context.strokeStyle = 'rgba(137, 186, 170, .42)';
       context.lineWidth = 2;
