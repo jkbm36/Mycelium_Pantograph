@@ -259,6 +259,9 @@
 
   function showMenu() {
     gameIsVisible = false;
+    isDragging = false;
+    selectedJoint = null;
+    canvas.classList.remove('is-dragging');
     if (animationId) window.cancelAnimationFrame(animationId);
     animationId = 0;
     lastTime = 0;
