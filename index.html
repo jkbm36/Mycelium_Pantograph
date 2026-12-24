@@ -56,7 +56,34 @@
             <p class="eyebrow">CONNECT · GUIDE · GROW</p>
             <h1>Trace the <span>blueprint.</span></h1>
           </div>
-          <div class="level-pill"><span class="level-dot"></span><span id="level-label">LEVEL 01</span></div>
+        </div>
+
+        <div class="game-hud" role="group" aria-label="Live game status">
+          <div class="hud-stat">
+            <span class="hud-label">LEVEL</span>
+            <strong class="hud-value" id="level-label">01 / 04</strong>
+          </div>
+          <div class="hud-stat hud-progress">
+            <div class="hud-progress-heading">
+              <span class="hud-label" id="hud-progress-label">TRACE</span>
+              <strong class="hud-value" id="hud-progress">0%</strong>
+            </div>
+            <div class="hud-meter" id="hud-progress-meter" role="progressbar" aria-labelledby="hud-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="hud-meter-fill" id="hud-progress-fill"></span>
+            </div>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">ACCURACY</span>
+            <strong class="hud-value" id="hud-accuracy">—</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">LIVES</span>
+            <div class="hud-lives" id="hud-lives" aria-label="3 lives remaining">
+              <span class="hud-life" aria-hidden="true">✦</span>
+              <span class="hud-life" aria-hidden="true">✦</span>
+              <span class="hud-life" aria-hidden="true">✦</span>
+            </div>
+          </div>
         </div>
 
         <div class="canvas-wrap">

@@ -6,6 +6,12 @@
   const canvas = document.getElementById('game');
   const context = canvas.getContext('2d');
   const levelLabel = document.getElementById('level-label');
+  const hudProgress = document.getElementById('hud-progress');
+  const hudProgressMeter = document.getElementById('hud-progress-meter');
+  const hudProgressFill = document.getElementById('hud-progress-fill');
+  const hudAccuracy = document.getElementById('hud-accuracy');
+  const hudLives = document.getElementById('hud-lives');
+  const hudLifePips = [...hudLives.querySelectorAll('.hud-life')];
   const objectiveText = document.getElementById('objective-text');
   const tip = document.getElementById('canvas-tip');
   const resultBanner = document.getElementById('result-banner');
@@ -101,6 +107,7 @@
   const ACCURACY_TOLERANCE = 13;
   const ACCURACY_SAMPLE_SPACING = 8;
   const MIN_TRACE_ACCURACY = 70;
+  const MAX_LIVES = 3;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -126,6 +133,7 @@
   let traceProgress = 0;
   let traceDistance = 0;
   let accurateDistance = 0;
+  let lives = MAX_LIVES;
   let networkNodes;
   let scaleFactor = 2;
   let activeJoint = 'driver';
@@ -152,7 +160,8 @@
     viewOffsetY = (rect.height - HEIGHT * viewScale) / 2;
   }
 
-  function loadLevel(index) {
+  function loadLevel(index, resetLives = false) {
+    if (index !== levelIndex || resetLives) lives = MAX_LIVES;
     levelIndex = index;
     level = levels[levelIndex];
     scaleFactor = 2;
@@ -175,12 +184,13 @@
     particles.length = 0;
     updateLinkage();
     outputTrail.push({ ...output });
-    levelLabel.textContent = `LEVEL ${String(levelIndex + 1).padStart(2, '0')}`;
+    levelLabel.textContent = `${String(levelIndex + 1).padStart(2, '0')} / ${String(levels.length).padStart(2, '0')}`;
     objectiveText.textContent = level.hint;
     tip.classList.remove('is-hidden');
     resultBanner.classList.remove('is-visible');
     resultBanner.setAttribute('aria-hidden', 'true');
     nextButton.hidden = true;
+    updateHud();
   }
 
   function clamp(value, min, max) {
@@ -356,6 +366,17 @@
     return traceDistance > 0 ? Math.round((accurateDistance / traceDistance) * 100) : null;
   }
 
+  function updateHud() {
+    const progress = Math.floor((traceProgress / tracePoints.length) * 100);
+    const accuracy = getTraceAccuracy();
+    hudProgress.textContent = `${progress}%`;
+    hudProgressMeter.setAttribute('aria-valuenow', String(progress));
+    hudProgressFill.style.width = `${progress}%`;
+    hudAccuracy.textContent = accuracy === null ? '—' : `${accuracy}%`;
+    hudLives.setAttribute('aria-label', `${lives} ${lives === 1 ? 'life' : 'lives'} remaining`);
+    hudLifePips.forEach((pip, index) => pip.classList.toggle('is-lost', index >= lives));
+  }
+
   function recordOutputMove(previousOutput) {
     if (distance(previousOutput, output) < .1) return;
     outputTrail.push({ ...output });
@@ -367,6 +388,7 @@
     ) {
       traceProgress++;
     }
+    updateHud();
     checkForWin();
   }
 
@@ -437,6 +459,7 @@
     driver = driverForOutput(previousOutput);
     updateLinkage();
     traceProgress = distance(output, tracePoints[0]) <= TRACE_TOLERANCE ? 1 : 0;
+    updateHud();
     outputTrail.push({ ...output });
     objectiveText.textContent = traceProgress
       ? `Scale ${scaleFactor}× selected · continue tracing from the green start.`
@@ -487,14 +510,17 @@
   for (const button of scaleButtons) {
     button.addEventListener('click', () => setScale(Number(button.dataset.scale)));
   }
-  resetButton.addEventListener('click', () => loadLevel(levelIndex));
+  resetButton.addEventListener('click', () => loadLevel(levelIndex, lives === 0));
   nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
-  startButton.addEventListener('click', showGame);
+  startButton.addEventListener('click', () => {
+    if (lives === 0) loadLevel(levelIndex, true);
+    showGame();
+  });
   instructionsButton.addEventListener('click', () => instructionsDialog.showModal());
   closeInstructionsButton.addEventListener('click', () => instructionsDialog.close());
   instructionsDoneButton.addEventListener('click', () => instructionsDialog.close());
   restartGameButton.addEventListener('click', () => {
-    loadLevel(0);
+    loadLevel(0, true);
     showGame();
   });
   menuButton.addEventListener('click', showMenu);
@@ -1007,19 +1033,25 @@
     if (won || traceProgress < tracePoints.length) return;
     const accuracy = getTraceAccuracy() || 0;
     const passed = accuracy >= MIN_TRACE_ACCURACY;
+    if (!passed) lives = Math.max(0, lives - 1);
     won = true;
     isDragging = false;
     selectedJoint = null;
     canvas.classList.remove('is-dragging');
     createBurst(tracePoints[tracePoints.length - 1].x, tracePoints[tracePoints.length - 1].y);
+    updateHud();
     resultText.textContent = passed
       ? `${levelIndex === levels.length - 1 ? 'Grove complete' : 'Blueprint traced'} · ${accuracy}% accurate`
-      : `${accuracy}% accurate · ${MIN_TRACE_ACCURACY}% needed — retry`;
+      : lives > 0
+        ? `${accuracy}% · life lost (${lives} left) — retry`
+        : `${accuracy}% · no lives left — restart`;
     resultBanner.classList.add('is-visible');
     resultBanner.setAttribute('aria-hidden', 'false');
     objectiveText.textContent = passed
       ? `${patterns[level.pattern].name} traced · ${accuracy}% accuracy · ${scaleFactor}× drawing`
-      : `Trace accuracy ${accuracy}% · ${MIN_TRACE_ACCURACY}% needed. Restart and stay closer to the blueprint.`;
+      : lives > 0
+        ? `Trace accuracy ${accuracy}% · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Restart and stay closer to the blueprint.`
+        : 'No lives left. Restart this level for another try.';
     nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
     for (const button of scaleButtons) button.disabled = true;
     inputHandleButton.disabled = true;

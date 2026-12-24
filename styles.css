@@ -262,6 +262,47 @@ button { font: inherit; }
   padding: 0 1px 21px;
 }
 
+.game-hud {
+  display: grid;
+  grid-template-columns: minmax(100px, .8fr) minmax(180px, 1.8fr) minmax(110px, .9fr) minmax(120px, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hud-stat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid rgba(135, 164, 143, .2);
+  border-radius: 10px;
+  background: rgba(25, 36, 36, .76);
+}
+
+.hud-label {
+  color: #82978a;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.hud-value {
+  color: #dce8d9;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hud-progress { gap: 8px; }
+.hud-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hud-meter { height: 5px; overflow: hidden; border-radius: 99px; background: #35433d; }
+.hud-meter-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #70d7b4, #b4e89f); transition: width .12s ease-out; }
+.hud-lives { display: flex; align-items: center; gap: 5px; min-height: 13px; }
+.hud-life { color: #f0c77d; font-size: 13px; line-height: 1; text-shadow: 0 0 9px rgba(240, 199, 125, .32); transition: color .18s ease, opacity .18s ease; }
+.hud-life.is-lost { color: #627269; opacity: .46; text-shadow: none; }
+
 .eyebrow {
   margin: 0 0 7px;
   color: #97ae9a;
@@ -280,23 +321,6 @@ h1 {
 }
 
 h1 span { color: #8dc59a; }
-
-.level-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border: 1px solid #3c4b42;
-  border-radius: 99px;
-  color: #b6c8b7;
-  background: #202b2b;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .08em;
-  white-space: nowrap;
-}
-
-.level-dot { width: 7px; height: 7px; border-radius: 50%; background: #92d79a; box-shadow: 0 0 9px rgba(146, 215, 154, .7); }
 
 .canvas-wrap {
   position: relative;
@@ -562,8 +586,15 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
   .art-mushroom-purple { right: 8%; bottom: 18%; transform: scale(.53); transform-origin: bottom center; }
   .game-card { padding: 21px 15px 15px; border-radius: 17px; }
   .game-heading { padding-bottom: 15px; }
+  .game-hud { grid-template-columns: minmax(0, .78fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, 1fr); gap: 6px; margin-bottom: 9px; }
+  .hud-stat { gap: 5px; padding: 8px 7px; border-radius: 8px; }
+  .hud-label { font-size: 7px; letter-spacing: .08em; }
+  .hud-value { font-size: 11px; }
+  .hud-progress { gap: 7px; }
+  .hud-progress-heading { gap: 4px; }
+  .hud-life { font-size: 11px; }
+  .hud-lives { gap: 3px; }
   h1 { letter-spacing: -1px; }
-  .level-pill { padding: 8px 10px; font-size: 9px; }
   .canvas-wrap { border-radius: 10px; }
   .canvas-tip { bottom: 8px; padding: 7px 10px; font-size: 10px; }
   .pantograph-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; margin-top: 10px; }
