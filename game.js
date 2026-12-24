@@ -231,6 +231,7 @@
   let gameIsVisible = false;
   let isPaused = false;
   let pauseStartedAt = 0;
+  let gameHiddenAt = 0;
   let dragPointerId = null;
   let lastTime = 0;
   let animationId = 0;
@@ -271,6 +272,7 @@
     if (pauseDialog.open) pauseDialog.close();
     isPaused = false;
     pauseStartedAt = 0;
+    gameHiddenAt = 0;
     pauseButton.setAttribute('aria-pressed', 'false');
     pauseButton.setAttribute('aria-label', 'Pause game');
     pauseButtonLabel.textContent = 'Pause';
@@ -819,11 +821,87 @@
     handleArrowKey(event);
   }
 
+  function shiftGameClocks(duration) {
+    sporeClockStart += duration;
+    empClockStart += duration;
+    if (Number.isFinite(lastSporeHitTime)) lastSporeHitTime += duration;
+    if (wallContactUntil > 0) wallContactUntil += duration;
+  }
+
+  function setPauseButtonState(paused) {
+    pauseButton.setAttribute('aria-pressed', String(paused));
+    pauseButton.setAttribute('aria-label', paused ? 'Resume game' : 'Pause game');
+    pauseButtonLabel.textContent = paused ? 'Resume' : 'Pause';
+  }
+
+  function pauseGame() {
+    if (!gameIsVisible || won || isPaused) return;
+    isPaused = true;
+    pauseStartedAt = performance.now();
+    isDragging = false;
+    selectedJoint = null;
+    canvas.classList.remove('is-dragging');
+    if (dragPointerId !== null && canvas.hasPointerCapture(dragPointerId)) {
+      canvas.releasePointerCapture(dragPointerId);
+    }
+    dragPointerId = null;
+    if (animationId) window.cancelAnimationFrame(animationId);
+    animationId = 0;
+    lastTime = 0;
+    setPauseButtonState(true);
+    pauseDialog.showModal();
+    resumeButton.focus();
+  }
+
+  function resumeGame() {
+    if (!isPaused) return;
+    shiftGameClocks(performance.now() - pauseStartedAt);
+    pauseStartedAt = 0;
+    isPaused = false;
+    pauseDialog.close();
+    setPauseButtonState(false);
+    lastTime = 0;
+    if (gameIsVisible && !animationId) animationId = window.requestAnimationFrame(drawFrame);
+  }
+
+  function restartCurrentLevel() {
+    loadLevel(levelIndex, lives === 0);
+    if (!gameIsVisible) showGame();
+    else if (!animationId) animationId = window.requestAnimationFrame(drawFrame);
+  }
+
+  function advanceLevel() {
+    if (won && !nextButton.hidden && levelIndex < levels.length - 1) {
+      loadLevel(levelIndex + 1);
+    }
+  }
+
+  function handleGameShortcut(event) {
+    if (!gameIsVisible || event.repeat || runDialog.open || instructionsDialog.open) return;
+    if (pauseDialog.open) return;
+    const key = event.key.toLowerCase();
+    if (key === 'p' || key === 'escape') {
+      pauseGame();
+      event.preventDefault();
+    } else if (key === 'r') {
+      restartCurrentLevel();
+      event.preventDefault();
+    } else if (key === 'n' && !nextButton.hidden) {
+      advanceLevel();
+      event.preventDefault();
+    }
+  }
+
   function showGame() {
+    if (gameHiddenAt > 0) {
+      shiftGameClocks(performance.now() - gameHiddenAt);
+      gameHiddenAt = 0;
+    }
     menuScreen.hidden = true;
     gameScreen.hidden = false;
     howTo.hidden = false;
     menuButton.hidden = false;
+    pauseButton.hidden = false;
     gameIsVisible = true;
     lastTime = 0;
     resizeCanvas();
@@ -849,9 +927,18 @@
 
   function showMenu() {
     if (runDialog.open) runDialog.close();
+    if (pauseDialog.open) pauseDialog.close();
+    if (isPaused) {
+      shiftGameClocks(performance.now() - pauseStartedAt);
+      isPaused = false;
+      pauseStartedAt = 0;
+    }
+    setPauseButtonState(false);
     gameIsVisible = false;
+    gameHiddenAt = performance.now();
     isDragging = false;
     selectedJoint = null;
+    dragPointerId = null;
     canvas.classList.remove('is-dragging');
     if (animationId) window.cancelAnimationFrame(animationId);
     animationId = 0;
@@ -860,6 +947,7 @@
     gameScreen.hidden = true;
     howTo.hidden = true;
     menuButton.hidden = true;
+    pauseButton.hidden = true;
   }
 
   canvas.addEventListener('pointerdown', beginJointDrag);
@@ -867,6 +955,7 @@
   canvas.addEventListener('pointerup', endJointDrag);
   canvas.addEventListener('pointercancel', endJointDrag);
   canvas.addEventListener('keydown', handleCanvasKeydown);
+  window.addEventListener('keydown', handleGameShortcut);
   inputHandleButton.addEventListener('focus', () => {
     mostRecentlyUsedControl = inputHandleButton;
     if (!(empLastPhase === 'active' && empLockedControl === inputHandleButton)) setActiveJoint('driver');
@@ -888,8 +977,16 @@
   for (const button of scaleButtons) {
     button.addEventListener('click', () => setScale(Number(button.dataset.scale)));
   }
-  resetButton.addEventListener('click', () => loadLevel(levelIndex, lives === 0));
-  nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
+  resetButton.addEventListener('click', restartCurrentLevel);
+  nextButton.addEventListener('click', advanceLevel);
+  pauseButton.addEventListener('click', () => isPaused ? resumeGame() : pauseGame());
+  resumeButton.addEventListener('click', resumeGame);
+  pauseRestartButton.addEventListener('click', restartCurrentLevel);
+  pauseMenuButton.addEventListener('click', showMenu);
+  pauseDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    resumeGame();
+  });
   startButton.addEventListener('click', () => {
     if (lives === 0) loadLevel(levelIndex, true);
     showGame();
@@ -1780,6 +1877,10 @@
   }
 
   function drawFrame(timestamp) {
+    if (isPaused) {
+      animationId = 0;
+      return;
+    }
     const dt = lastTime ? Math.min((timestamp - lastTime) / 1000, .04) : 1 / 60;
     lastTime = timestamp;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
