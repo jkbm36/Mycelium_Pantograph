@@ -990,6 +990,15 @@
     event.preventDefault();
     resumeGame();
   });
+  pauseDialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' || event.key.toLowerCase() === 'p') {
+      event.preventDefault();
+      resumeGame();
+    } else if (event.key.toLowerCase() === 'r') {
+      event.preventDefault();
+      restartCurrentLevel();
+    }
+  });
   startButton.addEventListener('click', () => {
     if (lives === 0) loadLevel(levelIndex, true);
     else if (runDialogOutcome === 'victory') loadLevel(0, true);
