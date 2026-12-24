@@ -179,86 +179,194 @@
   window.addEventListener('resize', resizeCanvas);
 
   function drawBackground() {
-    const sky = context.createLinearGradient(0, 0, 0, HEIGHT);
-    sky.addColorStop(0, '#e8f2e3');
-    sky.addColorStop(1, '#f3f5e8');
-    context.fillStyle = sky;
+    const cavern = context.createLinearGradient(0, 0, 0, HEIGHT);
+    cavern.addColorStop(0, '#101925');
+    cavern.addColorStop(.52, '#172027');
+    cavern.addColorStop(1, '#27332d');
+    context.fillStyle = cavern;
     context.fillRect(0, 0, WIDTH, HEIGHT);
 
-    context.fillStyle = 'rgba(255,255,255,.42)';
+    const distantGlow = context.createRadialGradient(492, 306, 30, 492, 306, 410);
+    distantGlow.addColorStop(0, 'rgba(84, 121, 82, .17)');
+    distantGlow.addColorStop(.58, 'rgba(48, 82, 71, .08)');
+    distantGlow.addColorStop(1, 'rgba(15, 22, 30, 0)');
+    context.fillStyle = distantGlow;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+
+    context.fillStyle = '#0b111a';
     context.beginPath();
-    context.ellipse(743, 102, 160, 46, -.06, 0, Math.PI * 2);
-    context.ellipse(830, 124, 96, 38, .08, 0, Math.PI * 2);
-    context.ellipse(690, 126, 67, 29, -.12, 0, Math.PI * 2);
+    context.moveTo(0, 0);
+    context.lineTo(WIDTH, 0);
+    context.lineTo(WIDTH, 126);
+    context.quadraticCurveTo(824, 82, 700, 112);
+    context.quadraticCurveTo(527, 151, 386, 112);
+    context.quadraticCurveTo(211, 69, 0, 145);
+    context.closePath();
     context.fill();
 
-    context.fillStyle = '#d7e8d0';
+    context.fillStyle = '#202b2a';
     context.beginPath();
-    context.moveTo(0, 490);
-    context.quadraticCurveTo(170, 390, 345, 486);
-    context.quadraticCurveTo(510, 555, 690, 461);
-    context.quadraticCurveTo(815, 406, 960, 474);
+    context.moveTo(0, 460);
+    context.quadraticCurveTo(98, 420, 194, 464);
+    context.quadraticCurveTo(333, 513, 461, 456);
+    context.quadraticCurveTo(608, 397, 730, 455);
+    context.quadraticCurveTo(847, 508, 960, 443);
     context.lineTo(960, 600);
     context.lineTo(0, 600);
     context.closePath();
     context.fill();
 
-    context.fillStyle = '#c9dfc4';
+    context.fillStyle = '#26302a';
     context.beginPath();
-    context.moveTo(0, 535);
-    context.quadraticCurveTo(150, 475, 325, 534);
-    context.quadraticCurveTo(525, 586, 729, 512);
-    context.quadraticCurveTo(845, 469, 960, 523);
+    context.moveTo(0, 510);
+    context.quadraticCurveTo(151, 458, 323, 521);
+    context.quadraticCurveTo(510, 581, 704, 514);
+    context.quadraticCurveTo(845, 470, 960, 514);
     context.lineTo(960, 600);
     context.lineTo(0, 600);
     context.closePath();
     context.fill();
 
-    context.fillStyle = '#9fc89c';
-    context.fillRect(0, 564, WIDTH, 36);
-    context.fillStyle = '#7cad7e';
-    context.fillRect(0, 564, WIDTH, 5);
-    context.fillStyle = 'rgba(255,255,255,.35)';
-    for (let x = 14; x < WIDTH; x += 38) {
-      context.fillRect(x, 579 + (x % 3) * 3, 3, 2);
-      context.fillRect(x + 13, 589 - (x % 4) * 2, 2, 2);
+    const soil = context.createLinearGradient(0, 559, 0, HEIGHT);
+    soil.addColorStop(0, '#394638');
+    soil.addColorStop(.12, '#29352f');
+    soil.addColorStop(1, '#171f22');
+    context.fillStyle = soil;
+    context.fillRect(0, 559, WIDTH, HEIGHT - 559);
+    context.fillStyle = 'rgba(163, 189, 122, .36)';
+    context.fillRect(0, 559, WIDTH, 3);
+    context.fillStyle = 'rgba(117, 153, 101, .19)';
+    context.fillRect(0, 562, WIDTH, 2);
+
+    for (let i = 0; i < 96; i++) {
+      const x = (i * 127 + 31) % WIDTH;
+      const y = 16 + ((i * 83 + 17) % 529);
+      const size = i % 9 === 0 ? 2 : 1;
+      const shade = i % 3 === 0 ? 'rgba(162, 181, 133, .12)' : 'rgba(190, 170, 128, .08)';
+      context.fillStyle = shade;
+      context.fillRect(x, y, size, size);
+    }
+
+    context.strokeStyle = 'rgba(119, 145, 111, .14)';
+    context.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const y = 571 + i * 7;
+      context.beginPath();
+      context.moveTo(0, y);
+      context.quadraticCurveTo(238, y - 5, 472, y + 2);
+      context.quadraticCurveTo(708, y + 8, WIDTH, y - 3);
+      context.stroke();
     }
   }
 
-  function drawCloud(x, y, scale) {
+  function drawRoot(startX, startY, endX, endY, bendX, bendY, width, color) {
     context.save();
-    context.translate(x, y);
-    context.scale(scale, scale);
-    context.fillStyle = 'rgba(255,255,255,.44)';
+    context.lineCap = 'round';
+    context.strokeStyle = color;
+    context.lineWidth = width;
     context.beginPath();
-    context.arc(0, 5, 18, 0, Math.PI * 2);
-    context.arc(22, -2, 25, 0, Math.PI * 2);
-    context.arc(49, 6, 18, 0, Math.PI * 2);
-    context.fill();
+    context.moveTo(startX, startY);
+    context.quadraticCurveTo(bendX, bendY, endX, endY);
+    context.stroke();
     context.restore();
   }
 
-  function drawDecor() {
-    drawCloud(165, 126, .72);
-    drawCloud(630, 181, .53);
-    context.fillStyle = 'rgba(255,255,255,.8)';
-    for (const [x, y, r] of [[420, 116, 2], [574, 83, 2], [874, 201, 2], [259, 218, 1.5], [746, 253, 1.5]]) {
+  function drawMushroom(x, groundY, scale, capColor, glowColor) {
+    context.save();
+    context.translate(x, groundY);
+    context.scale(scale, scale);
+
+    context.shadowColor = glowColor;
+    context.shadowBlur = 24;
+    context.fillStyle = glowColor;
+    context.globalAlpha = .14;
+    context.beginPath();
+    context.ellipse(0, -13, 27, 24, 0, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    context.shadowBlur = 0;
+
+    const stem = context.createLinearGradient(-5, -28, 8, 0);
+    stem.addColorStop(0, '#e1d8b8');
+    stem.addColorStop(.52, '#aeb89c');
+    stem.addColorStop(1, '#687a69');
+    context.fillStyle = stem;
+    context.beginPath();
+    context.moveTo(-6, -3);
+    context.quadraticCurveTo(-3, -18, -5, -28);
+    context.quadraticCurveTo(0, -33, 5, -27);
+    context.quadraticCurveTo(6, -16, 10, -3);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = 'rgba(235, 230, 197, .76)';
+    context.beginPath();
+    context.ellipse(0, -26, 6, 2.5, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.shadowColor = glowColor;
+    context.shadowBlur = 17;
+    context.fillStyle = capColor;
+    context.beginPath();
+    context.moveTo(-23, -26);
+    context.quadraticCurveTo(-18, -46, 0, -43);
+    context.quadraticCurveTo(17, -45, 23, -26);
+    context.quadraticCurveTo(1, -18, -23, -26);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+
+    context.strokeStyle = 'rgba(246, 232, 199, .48)';
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.moveTo(-17, -25);
+    context.quadraticCurveTo(0, -20, 17, -25);
+    context.stroke();
+
+    context.fillStyle = 'rgba(255, 247, 215, .88)';
+    for (const [spotX, spotY, radius] of [[-11, -34, 2], [-2, -39, 2.2], [9, -34, 1.8], [5, -28, 1.3]]) {
       context.beginPath();
-      context.arc(x, y, r, 0, Math.PI * 2);
+      context.arc(spotX, spotY, radius, 0, Math.PI * 2);
       context.fill();
     }
-    for (let i = 0; i < 9; i++) {
-      const x = 32 + i * 27;
-      const y = 551 + (i % 3) * 5;
-      context.strokeStyle = i % 2 ? '#80ae7b' : '#93bd88';
-      context.lineWidth = 2;
+
+    context.restore();
+  }
+
+  function drawDecor(time) {
+    const rootColor = 'rgba(105, 121, 91, .54)';
+    drawRoot(14, 0, 95, 155, 48, 81, 13, rootColor);
+    drawRoot(92, 0, 157, 111, 130, 59, 8, rootColor);
+    drawRoot(0, 43, 107, 141, 42, 94, 6, 'rgba(136, 139, 94, .42)');
+    drawRoot(266, 0, 300, 115, 265, 55, 10, 'rgba(86, 108, 88, .42)');
+    drawRoot(948, 0, 840, 163, 901, 71, 15, rootColor);
+    drawRoot(865, 0, 808, 110, 843, 51, 8, 'rgba(135, 120, 84, .48)');
+    drawRoot(960, 53, 879, 182, 931, 118, 6, 'rgba(136, 139, 94, .4)');
+    drawRoot(558, 0, 530, 76, 581, 38, 5, 'rgba(112, 121, 88, .3)');
+
+    drawRoot(40, 559, 102, 522, 71, 548, 8, 'rgba(113, 134, 92, .64)');
+    drawRoot(102, 559, 139, 536, 121, 552, 4, 'rgba(129, 143, 96, .52)');
+    drawRoot(906, 559, 842, 520, 879, 544, 8, 'rgba(113, 134, 92, .64)');
+    drawRoot(841, 559, 801, 537, 822, 551, 4, 'rgba(129, 143, 96, .52)');
+
+    drawMushroom(184, 560, .82, '#cc7691', 'rgba(248, 111, 163, .8)');
+    drawMushroom(270, 560, .48, '#d0a45f', 'rgba(246, 196, 102, .76)');
+    drawMushroom(735, 560, .62, '#a27ad5', 'rgba(177, 127, 255, .76)');
+    drawMushroom(915, 560, .94, '#76c3ab', 'rgba(101, 249, 201, .8)');
+
+    context.save();
+    context.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 13; i++) {
+      const x = (i * 173 + 64) % WIDTH;
+      const y = 171 + ((i * 109 + 37) % 342);
+      const drift = Math.sin(time / 1600 + i * 1.7) * 4;
+      const alpha = .22 + (Math.sin(time / 700 + i) + 1) * .12;
+      context.fillStyle = `rgba(174, 218, 143, ${alpha})`;
       context.beginPath();
-      context.moveTo(x, y + 13);
-      context.quadraticCurveTo(x + 2, y + 3, x - 5, y);
-      context.moveTo(x + 1, y + 9);
-      context.quadraticCurveTo(x + 9, y + 2, x + 7, y - 3);
-      context.stroke();
+      context.arc(x + drift, y, i % 4 === 0 ? 2 : 1.25, 0, Math.PI * 2);
+      context.fill();
     }
+    context.restore();
   }
 
   function drawGoal(time) {
@@ -409,7 +517,7 @@
   function drawAim() {
     if (!aiming || !pointer) return;
     const velocity = getShotVelocity();
-    context.strokeStyle = 'rgba(75,117,78,.75)';
+    context.strokeStyle = 'rgba(190, 237, 177, .86)';
     context.lineWidth = 3;
     context.setLineDash([6, 6]);
     context.beginPath();
@@ -417,11 +525,11 @@
     context.lineTo(pointer.x, pointer.y);
     context.stroke();
     context.setLineDash([]);
-    context.fillStyle = 'rgba(255,255,255,.88)';
+    context.fillStyle = 'rgba(228, 248, 211, .94)';
     context.beginPath();
     context.arc(pointer.x, pointer.y, 6, 0, Math.PI * 2);
     context.fill();
-    context.strokeStyle = 'rgba(75,117,78,.6)';
+    context.strokeStyle = 'rgba(139, 199, 144, .88)';
     context.lineWidth = 2;
     context.stroke();
 
@@ -436,8 +544,8 @@
       x += vx * dt;
       y += vy * dt;
       if (y > 562 || x < 20 || x > 940) break;
-      const alpha = (1 - i / 27) * .72;
-      context.fillStyle = `rgba(72,113,78,${alpha})`;
+      const alpha = (1 - i / 27) * .76;
+      context.fillStyle = `rgba(199, 239, 169, ${alpha})`;
       context.beginPath();
       context.arc(x, y, Math.max(1.7, 4.2 - i * .1), 0, Math.PI * 2);
       context.fill();
@@ -617,7 +725,7 @@
     context.translate(viewOffsetX, viewOffsetY);
     context.scale(viewScale, viewScale);
     drawBackground();
-    drawDecor();
+    drawDecor(timestamp);
     drawGoal(timestamp);
     drawCollectible(timestamp);
     for (const block of level.blocks) drawBlock(block);

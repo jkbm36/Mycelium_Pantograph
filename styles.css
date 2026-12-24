@@ -1,12 +1,12 @@
 :root {
-  color-scheme: light;
-  --ink: #25352e;
-  --muted: #829087;
-  --paper: #f5f2e9;
-  --card: #fffefa;
-  --green: #376c55;
-  --green-dark: #28523f;
-  --line: #e9e9df;
+  color-scheme: dark;
+  --ink: #e8eee2;
+  --muted: #9aa89a;
+  --paper: #10171c;
+  --card: #1b2428;
+  --green: #648e6d;
+  --green-dark: #527a5d;
+  --line: #34403b;
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
 }
 
@@ -18,8 +18,8 @@ body {
   margin: 0;
   color: var(--ink);
   background:
-    radial-gradient(ellipse at 14% 12%, rgba(234, 224, 185, .36), transparent 28rem),
-    radial-gradient(ellipse at 92% 84%, rgba(200, 226, 204, .34), transparent 26rem),
+    radial-gradient(ellipse at 16% 11%, rgba(69, 108, 78, .2), transparent 30rem),
+    radial-gradient(ellipse at 87% 90%, rgba(107, 68, 124, .13), transparent 28rem),
     var(--paper);
 }
 
@@ -42,7 +42,7 @@ button { font: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--ink);
+  color: #e1e9dd;
   font-family: 'Manrope', sans-serif;
   font-size: 19px;
   font-weight: 800;
@@ -50,18 +50,18 @@ button { font: inherit; }
   text-decoration: none;
 }
 
-.brand i { color: #e8a94d; font-style: normal; }
-.brand-mark { color: #6fa681; font-size: 25px; line-height: 1; }
-.top-note { color: #88938a; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
-.sparkle { margin-right: 5px; color: #e9b65b; }
+.brand i { color: #e8aa73; font-style: normal; }
+.brand-mark { color: #83c39a; font-size: 25px; line-height: 1; }
+.top-note { color: #8d9c90; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.sparkle { margin-right: 5px; color: #d3a9ed; }
 
 .game-card {
   overflow: hidden;
   padding: 30px 34px 22px;
-  border: 1px solid rgba(216, 218, 204, .85);
+  border: 1px solid rgba(77, 91, 79, .76);
   border-radius: 22px;
-  background: var(--card);
-  box-shadow: 0 18px 50px rgba(58, 68, 51, .08), 0 2px 6px rgba(58, 68, 51, .035);
+  background: linear-gradient(145deg, rgba(31, 42, 42, .98), rgba(24, 32, 37, .98));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18);
 }
 
 .game-heading {
@@ -74,7 +74,7 @@ button { font: inherit; }
 
 .eyebrow {
   margin: 0 0 7px;
-  color: #8b9b8e;
+  color: #97ae9a;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .19em;
@@ -89,31 +89,31 @@ h1 {
   line-height: 1.1;
 }
 
-h1 span { color: #58936d; }
+h1 span { color: #8dc59a; }
 
 .level-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 9px 13px;
-  border: 1px solid #e8eadf;
+  border: 1px solid #3c4b42;
   border-radius: 99px;
-  color: #66776c;
-  background: #fbfcf7;
+  color: #b6c8b7;
+  background: #202b2b;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .08em;
   white-space: nowrap;
 }
 
-.level-dot { width: 7px; height: 7px; border-radius: 50%; background: #75b083; }
+.level-dot { width: 7px; height: 7px; border-radius: 50%; background: #92d79a; box-shadow: 0 0 9px rgba(146, 215, 154, .7); }
 
 .canvas-wrap {
   position: relative;
   overflow: hidden;
-  border: 1px solid #e5e9d8;
+  border: 1px solid #39483e;
   border-radius: 14px;
-  background: #eaf3e4;
+  background: #111a20;
   line-height: 0;
   touch-action: none;
 }
@@ -135,11 +135,11 @@ canvas {
   align-items: center;
   gap: 7px;
   padding: 8px 12px;
-  border: 1px solid rgba(255,255,255,.82);
+  border: 1px solid rgba(189, 213, 176, .24);
   border-radius: 30px;
-  color: #647d68;
-  background: rgba(255, 255, 250, .88);
-  box-shadow: 0 4px 14px rgba(42, 69, 48, .08);
+  color: #d4e4cb;
+  background: rgba(24, 37, 37, .92);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .32);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -149,7 +149,7 @@ canvas {
   white-space: nowrap;
 }
 
-.canvas-tip span { color: #e5a84e; font-size: 14px; }
+.canvas-tip span { color: #e7ba6b; font-size: 14px; }
 .canvas-tip.is-hidden { opacity: 0; }
 
 .result-banner {
@@ -160,11 +160,11 @@ canvas {
   align-items: center;
   gap: 8px;
   padding: 9px 15px;
-  border: 1px solid rgba(255,255,255,.82);
+  border: 1px solid rgba(190, 219, 180, .28);
   border-radius: 30px;
-  color: #426d50;
-  background: rgba(255, 255, 250, .94);
-  box-shadow: 0 5px 18px rgba(42, 69, 48, .12);
+  color: #d7edce;
+  background: rgba(28, 47, 39, .96);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, .35);
   font-size: 12px;
   font-weight: 800;
   line-height: 1;
@@ -176,7 +176,7 @@ canvas {
 }
 
 .result-banner.is-visible { opacity: 1; transform: translate(-50%, 0); }
-.result-icon { color: #e6ac4f; }
+.result-icon { color: #e6c46f; }
 
 .game-footer {
   display: flex;
@@ -190,7 +190,7 @@ canvas {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #75847a;
+  color: #acbbad;
   font-size: 12px;
   font-weight: 600;
 }
@@ -201,8 +201,8 @@ canvas {
   height: 25px;
   place-items: center;
   border-radius: 8px;
-  color: #d39a3c;
-  background: #fff5dc;
+  color: #ecc773;
+  background: #3a3428;
   font-size: 13px;
 }
 
@@ -225,10 +225,10 @@ canvas {
 .button:hover { transform: translateY(-1px); }
 .button:active { transform: translateY(0); }
 .button:focus-visible { outline: 3px solid rgba(79, 143, 101, .35); outline-offset: 2px; }
-.button-quiet { border-color: #e7e9df; color: #6c7d70; background: #fff; }
-.button-quiet:hover { background: #f8faf5; }
+.button-quiet { border-color: #3d4c43; color: #bfcebf; background: #202b2b; }
+.button-quiet:hover { background: #293832; }
 .button-quiet span { font-size: 17px; line-height: 0; }
-.button-primary { color: white; background: var(--green); box-shadow: 0 4px 10px rgba(55, 108, 85, .18); }
+.button-primary { color: #f5fff3; background: var(--green); box-shadow: 0 4px 12px rgba(66, 126, 78, .28); }
 .button-primary:hover { background: var(--green-dark); }
 .button[hidden] { display: none; }
 
@@ -238,13 +238,13 @@ canvas {
   justify-content: center;
   gap: 15px;
   padding: 19px 0 0;
-  color: #89938b;
+  color: #85958a;
   font-size: 10px;
   font-weight: 600;
 }
 
-.how-to b { margin-right: 4px; color: #5e8b6b; font-size: 9px; }
-.how-divider { color: #d1d7cd; }
+.how-to b { margin-right: 4px; color: #a4d5a5; font-size: 9px; }
+.how-divider { color: #46534a; }
 
 @media (max-width: 640px) {
   .game-shell { width: min(100% - 24px, 520px); padding-top: 15px; }
