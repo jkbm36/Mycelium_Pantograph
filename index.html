@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2e9">
+    <title>Orbit &amp; Bloom — Physics Puzzles</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Orbit and Bloom home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>orbit <i>&amp;</i> bloom</span>
+        </a>
+        <div class="top-note"><span class="sparkle" aria-hidden="true">✦</span> A tiny physics playground</div>
+      </header>
+
+      <section class="game-card" aria-label="Physics puzzle game">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">AIM · LAUNCH · DISCOVER</p>
+            <h1>Make a little <span>magic.</span></h1>
+          </div>
+          <div class="level-pill"><span class="level-dot"></span><span id="level-label">LEVEL 01</span></div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="game" width="960" height="600" aria-label="Game field. Drag backward from the glowing orb, then release to launch."></canvas>
+          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↙</span> Pull back, then let go</div>
+          <div class="result-banner" id="result-banner" aria-live="polite">
+            <span class="result-icon" aria-hidden="true">✦</span>
+            <span id="result-text">Lovely shot!</span>
+          </div>
+        </div>
+
+        <div class="game-footer">
+          <div class="objective">
+            <span class="objective-icon" aria-hidden="true">✦</span>
+            <span id="objective-text">Collect the star, then find the portal.</span>
+          </div>
+          <div class="controls">
+            <button class="button button-quiet" id="reset-button" type="button" aria-label="Reset level">
+              <span aria-hidden="true">↻</span> Reset
+            </button>
+            <button class="button button-primary" id="next-button" type="button" hidden>
+              Next level <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="how-to">
+        <span><b>01</b> Drag back to aim</span>
+        <span class="how-divider" aria-hidden="true">·</span>
+        <span><b>02</b> Release to launch</span>
+        <span class="how-divider" aria-hidden="true">·</span>
+        <span><b>03</b> Collect ✦ and reach the portal</span>
+      </footer>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
