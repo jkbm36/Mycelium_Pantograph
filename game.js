@@ -172,7 +172,9 @@
   const SPORE_CYCLE_MS = 6500;
   const SPORE_ACTIVE_MS = 2300;
   const SPORE_WARNING_MS = 900;
-  const SPORE_RADIUS = 19;
+  const POINTER_COLLISION_RADIUS = 12;
+  const WALL_COLLISION_RADIUS = 3;
+  const SPORE_RADIUS = 18;
   const SPORE_HIT_COOLDOWN_MS = 1400;
   const EMP_CYCLE_MS = 9000;
   const EMP_ACTIVE_MS = 1800;
@@ -225,6 +227,7 @@
   let empLockedControl = null;
   let empLastPhase = 'dormant';
   let mostRecentlyUsedControl = null;
+  let wallContactUntil = 0;
   const outputTrail = [];
   const particles = [];
 
@@ -269,6 +272,7 @@
     empLockedControl = null;
     empLastPhase = 'dormant';
     mostRecentlyUsedControl = scaleButtons.find((button) => Number(button.dataset.scale) === scaleFactor) || null;
+    wallContactUntil = 0;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -335,8 +339,9 @@
       dy *= maxLength / length;
     }
 
-    dx = clamp(dx, (50 - level.anchor.x) / scaleFactor, (WIDTH - 50 - level.anchor.x) / scaleFactor);
-    dy = clamp(dy, (50 - level.anchor.y) / scaleFactor, (HEIGHT - 50 - level.anchor.y) / scaleFactor);
+    const wallInset = POINTER_COLLISION_RADIUS + 4;
+    dx = clamp(dx, (wallInset - level.anchor.x) / scaleFactor, (WIDTH - wallInset - level.anchor.x) / scaleFactor);
+    dy = clamp(dy, (wallInset - level.anchor.y) / scaleFactor, (HEIGHT - wallInset - level.anchor.y) / scaleFactor);
     return { x: level.anchor.x + dx, y: level.anchor.y + dy };
   }
 
@@ -439,6 +444,24 @@
     return nearestDistance;
   }
 
+  function checkWallCollision(start, end, timestamp) {
+    const movementLength = distance(start, end);
+    const sampleCount = Math.max(1, Math.ceil(movementLength / (POINTER_COLLISION_RADIUS / 2)));
+    const contactDistance = POINTER_COLLISION_RADIUS + WALL_COLLISION_RADIUS;
+    for (let index = 0; index <= sampleCount; index++) {
+      const progress = index / sampleCount;
+      const sample = {
+        x: start.x + (end.x - start.x) * progress,
+        y: start.y + (end.y - start.y) * progress,
+      };
+      if (distanceToBlueprint(sample) <= contactDistance) {
+        wallContactUntil = timestamp + 120;
+        return true;
+      }
+    }
+    return false;
+  }
+
   function recordTraceAccuracy(start, end) {
     const segmentLength = distance(start, end);
     const sampleCount = Math.max(1, Math.ceil(segmentLength / ACCURACY_SAMPLE_SPACING));
@@ -517,7 +540,9 @@
     if (distance(previousOutput, output) < .1) return;
     outputTrail.push({ ...output });
     if (outputTrail.length > 1600) outputTrail.shift();
-    checkSporeCollisions(performance.now());
+    const now = performance.now();
+    checkWallCollision(previousOutput, output, now);
+    checkSporeCollisions(now, previousOutput);
     if (won) return;
     if (level.tutorial && tutorialPhase === 'alignment') {
       checkTutorialAlignment();
@@ -586,13 +611,13 @@
     }
   }
 
-  function checkSporeCollisions(timestamp) {
+  function checkSporeCollisions(timestamp, previousOutput = output) {
     if (!gameIsVisible || won || !level.spores) return;
     for (let index = 0; index < level.spores.length; index++) {
       const spore = level.spores[index];
       if (getSporePhase(spore, timestamp) !== 'active') continue;
       const position = getSporePosition(spore, timestamp);
-      if (distance(output, position) <= SPORE_RADIUS) {
+      if (distanceToSegment(position, previousOutput, output) <= POINTER_COLLISION_RADIUS + SPORE_RADIUS) {
         damagePlayer(position, index, timestamp);
         if (won) return;
       }
@@ -1480,6 +1505,21 @@
     drawLabel(`OUTPUT · ${scaleFactor}×`, output.x, output.y - 31, '#a7f4ff');
   }
 
+  function drawWallContact(timestamp) {
+    if (timestamp >= wallContactUntil) return;
+    const remaining = (wallContactUntil - timestamp) / 120;
+    context.save();
+    context.globalAlpha = remaining;
+    context.strokeStyle = '#b7ffd8';
+    context.shadowColor = 'rgba(126, 255, 195, .95)';
+    context.shadowBlur = 16;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(output.x, output.y, POINTER_COLLISION_RADIUS + 4, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
   function drawBadge() {
     context.save();
     context.font = '800 10px "DM Sans", sans-serif';
@@ -1585,6 +1625,7 @@
     drawWallTarget(timestamp);
     drawDormantSpores(timestamp);
     drawNetwork();
+    drawWallContact(timestamp);
     drawTrail(timestamp);
     drawBlueprintPanel();
     drawBadge();
