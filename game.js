@@ -881,8 +881,17 @@
 
   function handleGameShortcut(event) {
     if (!gameIsVisible || event.repeat || runDialog.open || instructionsDialog.open) return;
-    if (pauseDialog.open) return;
     const key = event.key.toLowerCase();
+    if (pauseDialog.open) {
+      if (key === 'p' || key === 'escape') {
+        resumeGame();
+        event.preventDefault();
+      } else if (key === 'r') {
+        restartCurrentLevel();
+        event.preventDefault();
+      }
+      return;
+    }
     if (key === 'p' || key === 'escape') {
       pauseGame();
       event.preventDefault();
@@ -989,15 +998,6 @@
   pauseDialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     resumeGame();
-  });
-  pauseDialog.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' || event.key.toLowerCase() === 'p') {
-      event.preventDefault();
-      resumeGame();
-    } else if (event.key.toLowerCase() === 'r') {
-      event.preventDefault();
-      restartCurrentLevel();
-    }
   });
   startButton.addEventListener('click', () => {
     if (lives === 0) loadLevel(levelIndex, true);
