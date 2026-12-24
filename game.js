@@ -276,6 +276,8 @@
     pauseButton.setAttribute('aria-pressed', 'false');
     pauseButton.setAttribute('aria-label', 'Pause game');
     pauseButtonLabel.textContent = 'Pause';
+    pauseButton.disabled = false;
+    runDialogOutcome = null;
     if (index !== levelIndex || resetLives) lives = MAX_LIVES;
     levelIndex = index;
     level = levels[levelIndex];
@@ -666,6 +668,7 @@
       for (const button of scaleButtons) button.disabled = true;
       inputHandleButton.disabled = true;
       outputHandleButton.disabled = true;
+      pauseButton.disabled = true;
       showRunDialog('game-over');
     } else {
       objectiveText.textContent = `Spore collision · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Wait for the obstacle to become dormant.`;
@@ -989,6 +992,7 @@
   });
   startButton.addEventListener('click', () => {
     if (lives === 0) loadLevel(levelIndex, true);
+    else if (runDialogOutcome === 'victory') loadLevel(0, true);
     showGame();
   });
   instructionsButton.addEventListener('click', () => instructionsDialog.showModal());
@@ -1874,6 +1878,7 @@
     inputHandleButton.disabled = true;
     outputHandleButton.disabled = true;
     nextButton.hidden = !passed || finalLevelComplete;
+    pauseButton.disabled = true;
     if (finalLevelComplete) showRunDialog('victory', accuracy);
     else if (!passed && lives === 0) showRunDialog('game-over');
   }
