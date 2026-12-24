@@ -16,6 +16,7 @@
         </a>
         <div class="top-actions">
           <div class="top-note"><span class="sparkle" aria-hidden="true">✦</span> A tiny hyphae playground</div>
+          <button class="button button-quiet menu-nav-button pause-nav-button" id="pause-button" type="button" aria-label="Pause game" aria-pressed="false" hidden><span aria-hidden="true">Ⅱ</span> <span id="pause-button-label">Pause</span> <kbd>P</kbd></button>
           <button class="button button-quiet menu-nav-button" id="menu-button" type="button" hidden>← Main menu</button>
         </div>
       </header>
@@ -120,10 +121,10 @@
           </div>
           <div class="controls">
             <button class="button button-quiet" id="reset-button" type="button" aria-label="Restart level">
-              <span aria-hidden="true">↻</span> Restart
+              <span aria-hidden="true">↻</span> Restart <kbd>R</kbd>
             </button>
             <button class="button button-primary" id="next-button" type="button" hidden>
-              <span id="next-button-text">Next level</span> <span aria-hidden="true">→</span>
+              <span id="next-button-text">Next level</span> <kbd>N</kbd> <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -138,6 +139,19 @@
         <div class="run-dialog-actions">
           <button class="button button-primary" id="run-dialog-primary" type="button"><span id="run-dialog-primary-label">Grow again</span><span class="run-dialog-primary-icon" id="run-dialog-primary-icon" aria-hidden="true">→</span></button>
           <button class="button button-quiet" id="run-dialog-menu" type="button">Return to menu</button>
+        </div>
+      </dialog>
+
+      <dialog class="run-dialog pause-dialog" id="pause-dialog" aria-labelledby="pause-dialog-title" aria-describedby="pause-dialog-message">
+        <div class="run-dialog-glow" aria-hidden="true"></div>
+        <p class="eyebrow">THE GROVE IS AT REST</p>
+        <div class="run-dialog-emblem" aria-hidden="true">Ⅱ</div>
+        <h2 id="pause-dialog-title">Paused</h2>
+        <p class="run-dialog-message" id="pause-dialog-message">Your trace and the room's hazards are on hold.</p>
+        <div class="run-dialog-actions">
+          <button class="button button-primary" id="resume-button" type="button">Resume <span aria-hidden="true">▶</span></button>
+          <button class="button button-quiet" id="pause-restart-button" type="button">Restart level <kbd>R</kbd></button>
+          <button class="button button-quiet" id="pause-menu-button" type="button">Return to menu</button>
         </div>
       </dialog>
 

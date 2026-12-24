@@ -30,6 +30,8 @@
   const gameScreen = document.getElementById('game-screen');
   const howTo = document.getElementById('how-to');
   const menuButton = document.getElementById('menu-button');
+  const pauseButton = document.getElementById('pause-button');
+  const pauseButtonLabel = document.getElementById('pause-button-label');
   const startButton = document.getElementById('start-game');
   const instructionsButton = document.getElementById('instructions-button');
   const restartGameButton = document.getElementById('restart-game');
@@ -45,6 +47,10 @@
   const runDialogPrimaryLabel = document.getElementById('run-dialog-primary-label');
   const runDialogPrimaryIcon = document.getElementById('run-dialog-primary-icon');
   const runDialogMenuButton = document.getElementById('run-dialog-menu');
+  const pauseDialog = document.getElementById('pause-dialog');
+  const resumeButton = document.getElementById('resume-button');
+  const pauseRestartButton = document.getElementById('pause-restart-button');
+  const pauseMenuButton = document.getElementById('pause-menu-button');
 
   const levels = [
     {
@@ -223,6 +229,9 @@
   let isDragging = false;
   let won = false;
   let gameIsVisible = false;
+  let isPaused = false;
+  let pauseStartedAt = 0;
+  let dragPointerId = null;
   let lastTime = 0;
   let animationId = 0;
   let dpr = 1;
@@ -259,6 +268,12 @@
   }
 
   function loadLevel(index, resetLives = false) {
+    if (pauseDialog.open) pauseDialog.close();
+    isPaused = false;
+    pauseStartedAt = 0;
+    pauseButton.setAttribute('aria-pressed', 'false');
+    pauseButton.setAttribute('aria-label', 'Pause game');
+    pauseButtonLabel.textContent = 'Pause';
     if (index !== levelIndex || resetLives) lives = MAX_LIVES;
     levelIndex = index;
     level = levels[levelIndex];
@@ -422,6 +437,7 @@
     setActiveJoint(selectedJoint);
     isDragging = true;
     canvas.classList.add('is-dragging');
+    dragPointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
     tip.classList.add('is-hidden');
     event.preventDefault();
@@ -710,6 +726,7 @@
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     isDragging = false;
     selectedJoint = null;
+    dragPointerId = null;
     canvas.classList.remove('is-dragging');
   }
 
