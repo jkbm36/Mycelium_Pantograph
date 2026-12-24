@@ -201,6 +201,7 @@
   let viewOffsetY = 0;
   let lastSporeHitTime = -Infinity;
   let lastHitSporeIndex = -1;
+  let sporeClockStart = 0;
   const outputTrail = [];
   const particles = [];
 
@@ -240,6 +241,7 @@
     accurateDistance = 0;
     lastSporeHitTime = -Infinity;
     lastHitSporeIndex = -1;
+    sporeClockStart = performance.now();
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -505,7 +507,8 @@
   }
 
   function getSporePhase(spore, timestamp) {
-    const cycleTime = ((timestamp + spore.offset) % SPORE_CYCLE_MS + SPORE_CYCLE_MS) % SPORE_CYCLE_MS;
+    const elapsed = Math.max(0, timestamp - sporeClockStart);
+    const cycleTime = ((elapsed + spore.offset) % SPORE_CYCLE_MS + SPORE_CYCLE_MS) % SPORE_CYCLE_MS;
     if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS) return 'active';
     if (cycleTime >= SPORE_CYCLE_MS - SPORE_ACTIVE_MS - SPORE_WARNING_MS) return 'warning';
     return 'dormant';
