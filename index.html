@@ -24,7 +24,7 @@
         <div class="menu-copy">
           <p class="eyebrow">A GLOWING LITTLE ADVENTURE</p>
           <h1 id="menu-title">Grow the<br>living <span>pattern.</span></h1>
-          <p class="menu-description">Copy miniature fungal blueprints onto the cavern wall. A delicate pantograph turns tiny joint movements into giant glowing traces.</p>
+          <p class="menu-description">Learn to align the pantograph in a controlled calibration room, then copy miniature fungal blueprints onto the cavern wall.</p>
           <div class="menu-actions">
             <button class="button button-primary menu-start" id="start-game" type="button">
               <span aria-hidden="true">✦</span> Start Game <span class="button-arrow" aria-hidden="true">→</span>
@@ -32,7 +32,7 @@
             <button class="button button-quiet menu-secondary" id="instructions-button" type="button">Instructions</button>
             <button class="button button-quiet menu-secondary" id="restart-game" type="button"><span aria-hidden="true">↻</span> Restart</button>
           </div>
-          <div class="menu-meta"><span>4 fungal blueprints</span><i aria-hidden="true"></i><span>Scalable traces · up to 4×</span></div>
+          <div class="menu-meta"><span>1 tutorial · 4 blueprints</span><i aria-hidden="true"></i><span>Scalable traces · up to 4×</span></div>
         </div>
         <div class="menu-art" aria-hidden="true">
           <div class="art-moon"></div>
@@ -54,14 +54,14 @@
         <div class="game-heading">
           <div>
             <p class="eyebrow">CONNECT · GUIDE · GROW</p>
-            <h1>Trace the <span>blueprint.</span></h1>
+            <h1><span class="game-title-lead" id="game-title-lead">Trace the</span> <span id="game-title-focus">blueprint.</span></h1>
           </div>
         </div>
 
         <div class="game-hud" role="group" aria-label="Live game status">
           <div class="hud-stat">
             <span class="hud-label">LEVEL</span>
-            <strong class="hud-value" id="level-label">01 / 04</strong>
+            <strong class="hud-value" id="level-label">01 / 05</strong>
           </div>
           <div class="hud-stat hud-progress">
             <div class="hud-progress-heading">
@@ -87,8 +87,8 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Match the miniature blueprint to the giant wall tracing target. Drag either glowing joint to draw a real-time cyan trail at 2, 3, or 4 times scale. Keep at least 70 percent of your trail within the target to complete the pattern. The live HUD shows level, tracing progress, accuracy, and remaining lives."></canvas>
-          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Start at green · stay close to the wall</div>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Level 1 is a controlled alignment tutorial: land the cyan output on three pads, then trace a simple L. Later levels match miniature fungal blueprints to giant wall targets. Drag either glowing joint to draw at 2, 3, or 4 times scale. Keep at least 70 percent of your trail within the target. The live HUD shows level, progress, accuracy, and remaining lives."></canvas>
+          <div class="canvas-tip" id="canvas-tip"><span class="canvas-tip-icon" aria-hidden="true">↗</span><span id="canvas-tip-message">Start at green · stay close to the wall</span></div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
             <span id="result-text">Blueprint traced!</span>
@@ -130,7 +130,7 @@
       </section>
 
       <footer class="how-to" id="how-to" hidden>
-        <span><b>01</b> Match the mini blueprint</span>
+        <span><b>01</b> Align the pantograph</span>
         <span class="how-divider" aria-hidden="true">·</span>
         <span><b>02</b> Trace the glowing wall line</span>
         <span class="how-divider" aria-hidden="true">·</span>
@@ -143,11 +143,12 @@
         <button class="dialog-close" id="close-instructions" type="button" aria-label="Close instructions">×</button>
       </div>
       <h2 id="instructions-title">How to trace a blueprint</h2>
-      <p class="dialog-intro">Copy a miniature fungal blueprint by tracing its giant glowing outline on the cavern wall.</p>
+      <p class="dialog-intro">Start with a guided calibration, then copy miniature fungal blueprints onto the cavern wall.</p>
       <ol class="instruction-list">
-        <li><span>01</span><div><strong>Find the start</strong><small>Begin at the green marker. Compare the miniature blueprint with its larger wall outline.</small></div></li>
-        <li><span>02</span><div><strong>Trace accurately</strong><small>Keep the cyan trail close to the wall line. The canvas badge shows live accuracy; reach 70% or more to complete the pattern.</small></div></li>
-        <li><span>03</span><div><strong>Use either control</strong><small>Drag a glowing joint or select a handle and use arrow keys. Press 1/2 to switch. Each blueprint gives you three lives; a trace below 70% costs one.</small></div></li>
+        <li><span>01</span><div><strong>Align the pantograph</strong><small>In the calibration room, move the amber input and land the cyan output on each numbered pad. The last pad starts a simple L-shaped trace.</small></div></li>
+        <li><span>02</span><div><strong>Find the start</strong><small>On blueprint levels, begin at the green marker and compare the miniature with its larger wall outline.</small></div></li>
+        <li><span>03</span><div><strong>Trace accurately</strong><small>Keep the cyan trail close to the wall line. Reach 70% accuracy; the HUD tracks progress, accuracy, and three lives per level.</small></div></li>
+        <li><span>04</span><div><strong>Use either control</strong><small>Drag a glowing joint or select a handle and use arrow keys. Press 1/2 to switch. A trace below 70% costs one life.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
     </dialog>

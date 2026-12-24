@@ -6,6 +6,7 @@
   const canvas = document.getElementById('game');
   const context = canvas.getContext('2d');
   const levelLabel = document.getElementById('level-label');
+  const hudProgressLabel = document.getElementById('hud-progress-label');
   const hudProgress = document.getElementById('hud-progress');
   const hudProgressMeter = document.getElementById('hud-progress-meter');
   const hudProgressFill = document.getElementById('hud-progress-fill');
@@ -14,6 +15,7 @@
   const hudLifePips = [...hudLives.querySelectorAll('.hud-life')];
   const objectiveText = document.getElementById('objective-text');
   const tip = document.getElementById('canvas-tip');
+  const tipMessage = document.getElementById('canvas-tip-message');
   const resultBanner = document.getElementById('result-banner');
   const resultText = document.getElementById('result-text');
   const resetButton = document.getElementById('reset-button');
@@ -34,6 +36,21 @@
   const instructionsDoneButton = document.getElementById('instructions-done');
 
   const levels = [
+    {
+      anchor: { x: 240, y: 355 },
+      pattern: 'tutorial',
+      center: { x: 575, y: 265 },
+      size: 70,
+      tutorial: {
+        start: { x: 425, y: 220 },
+        pads: [
+          { x: 485, y: 225 },
+          { x: 535, y: 265 },
+          { x: 563.1, y: 301.4 },
+        ],
+      },
+      hint: 'Alignment 1/3: Move the amber input and land the cyan output on pad 1.',
+    },
     {
       anchor: { x: 240, y: 355 },
       pattern: 'mushroom',
@@ -101,6 +118,10 @@
         [-.24, -.33], [0, -.33], [.08, -.56],
       ],
     },
+    tutorial: {
+      name: 'PRACTICE L',
+      points: [[-.17, .52], [-.17, -.2], [.24, -.2], [.24, .24]],
+    },
     spiral: { name: 'SPIRAL', points: spiralPoints },
   };
   const TRACE_TOLERANCE = 16;
@@ -108,6 +129,8 @@
   const ACCURACY_SAMPLE_SPACING = 8;
   const MIN_TRACE_ACCURACY = 70;
   const MAX_LIVES = 3;
+  const ALIGNMENT_RADIUS = 22;
+  const TUTORIAL_ALIGNMENT_WEIGHT = 40;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -134,6 +157,8 @@
   let traceDistance = 0;
   let accurateDistance = 0;
   let lives = MAX_LIVES;
+  let tutorialPhase = 'trace';
+  let tutorialAlignmentIndex = 0;
   let networkNodes;
   let scaleFactor = 2;
   let activeJoint = 'driver';
@@ -169,15 +194,17 @@
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
       button.disabled = false;
     }
+    tutorialPhase = level.tutorial ? 'alignment' : 'trace';
+    tutorialAlignmentIndex = 0;
     tracePoints = buildTracePoints(level);
-    driver = driverForOutput(tracePoints[0]);
+    driver = driverForOutput(level.tutorial ? level.tutorial.start : tracePoints[0]);
     setActiveJoint('driver');
     inputHandleButton.disabled = false;
     outputHandleButton.disabled = false;
     selectedJoint = null;
     isDragging = false;
     won = false;
-    traceProgress = 1;
+    traceProgress = level.tutorial ? 0 : 1;
     traceDistance = 0;
     accurateDistance = 0;
     outputTrail.length = 0;
@@ -185,7 +212,8 @@
     updateLinkage();
     outputTrail.push({ ...output });
     levelLabel.textContent = `${String(levelIndex + 1).padStart(2, '0')} / ${String(levels.length).padStart(2, '0')}`;
-    objectiveText.textContent = level.hint;
+    objectiveText.textContent = level.tutorial ? tutorialPrompt() : level.hint;
+    tipMessage.textContent = level.tutorial ? 'Align the cyan output with each numbered pad' : 'Start at green · stay close to the wall';
     tip.classList.remove('is-hidden');
     resultBanner.classList.remove('is-visible');
     resultBanner.setAttribute('aria-hidden', 'true');
@@ -367,7 +395,17 @@
   }
 
   function updateHud() {
-    const progress = Math.floor((traceProgress / tracePoints.length) * 100);
+    let progress = Math.floor((traceProgress / tracePoints.length) * 100);
+    if (level.tutorial) {
+      hudProgressLabel.textContent = tutorialPhase === 'alignment' ? 'ALIGN' : 'TRACE';
+      progress = tutorialPhase === 'alignment'
+        ? Math.floor((tutorialAlignmentIndex / level.tutorial.pads.length) * TUTORIAL_ALIGNMENT_WEIGHT)
+        : TUTORIAL_ALIGNMENT_WEIGHT
+          + Math.floor((traceProgress / tracePoints.length) * (100 - TUTORIAL_ALIGNMENT_WEIGHT));
+    } else {
+      hudProgressLabel.textContent = 'TRACE';
+    }
+    progress = Math.min(100, progress);
     const accuracy = getTraceAccuracy();
     hudProgress.textContent = `${progress}%`;
     hudProgressMeter.setAttribute('aria-valuenow', String(progress));
@@ -377,10 +415,49 @@
     hudLifePips.forEach((pip, index) => pip.classList.toggle('is-lost', index >= lives));
   }
 
+  function tutorialPrompt() {
+    if (tutorialPhase === 'trace') {
+      return 'Alignment complete! Trace the simple L from the green start and stay close to the wall.';
+    }
+    const prompts = [
+      'Alignment 1/3: Move the amber input and land the cyan output on pad 1.',
+      'Alignment 2/3: Move the input again and center the cyan output on pad 2.',
+      'Alignment 3/3: Align the cyan output with the green trace-start pad.',
+    ];
+    return prompts[tutorialAlignmentIndex];
+  }
+
+  function checkTutorialAlignment() {
+    if (!level.tutorial || tutorialPhase !== 'alignment') return;
+    const pad = level.tutorial.pads[tutorialAlignmentIndex];
+    if (distance(output, pad) > ALIGNMENT_RADIUS) return;
+
+    tutorialAlignmentIndex++;
+    createBurst(pad.x, pad.y);
+    if (tutorialAlignmentIndex === level.tutorial.pads.length) {
+      tutorialPhase = 'trace';
+      traceProgress = 1;
+      traceDistance = 0;
+      accurateDistance = 0;
+      outputTrail.length = 0;
+      outputTrail.push({ ...output });
+      tipMessage.textContent = 'Trace the practice L from the green start';
+    } else {
+      tipMessage.textContent = `Align the cyan output with pad ${tutorialAlignmentIndex + 1}`;
+    }
+    objectiveText.textContent = tutorialPrompt();
+    updateHud();
+  }
+
   function recordOutputMove(previousOutput) {
     if (distance(previousOutput, output) < .1) return;
     outputTrail.push({ ...output });
     if (outputTrail.length > 1600) outputTrail.shift();
+    if (level.tutorial && tutorialPhase === 'alignment') {
+      checkTutorialAlignment();
+      updateHud();
+      return;
+    }
     if (traceProgress > 0) recordTraceAccuracy(previousOutput, output);
     while (
       traceProgress < tracePoints.length
@@ -458,12 +535,16 @@
     accurateDistance = 0;
     driver = driverForOutput(previousOutput);
     updateLinkage();
-    traceProgress = distance(output, tracePoints[0]) <= TRACE_TOLERANCE ? 1 : 0;
+    traceProgress = level.tutorial && tutorialPhase === 'alignment'
+      ? 0
+      : distance(output, tracePoints[0]) <= TRACE_TOLERANCE ? 1 : 0;
     updateHud();
     outputTrail.push({ ...output });
-    objectiveText.textContent = traceProgress
-      ? `Scale ${scaleFactor}× selected · continue tracing from the green start.`
-      : `Scale ${scaleFactor}× selected · return the output to the green start marker.`;
+    objectiveText.textContent = level.tutorial && tutorialPhase === 'alignment'
+      ? tutorialPrompt()
+      : traceProgress
+        ? `Scale ${scaleFactor}× selected · continue tracing from the green start.`
+        : `Scale ${scaleFactor}× selected · return the output to the green start marker.`;
   }
 
   function handleSelectorKeydown(event) {
@@ -607,6 +688,44 @@
     }
   }
 
+  function drawTutorialRoom() {
+    if (!level.tutorial) return;
+    const bay = { x: 218, y: 82, width: 720, height: 426 };
+    context.save();
+    context.fillStyle = 'rgba(7, 17, 26, .34)';
+    context.strokeStyle = 'rgba(117, 207, 196, .16)';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.roundRect(bay.x, bay.y, bay.width, bay.height, 18);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.roundRect(bay.x, bay.y, bay.width, bay.height, 18);
+    context.clip();
+    context.strokeStyle = 'rgba(112, 190, 186, .075)';
+    context.lineWidth = 1;
+    for (let x = bay.x + 24; x < bay.x + bay.width; x += 32) {
+      context.beginPath();
+      context.moveTo(x, bay.y);
+      context.lineTo(x, bay.y + bay.height);
+      context.stroke();
+    }
+    for (let y = bay.y + 24; y < bay.y + bay.height; y += 32) {
+      context.beginPath();
+      context.moveTo(bay.x, y);
+      context.lineTo(bay.x + bay.width, y);
+      context.stroke();
+    }
+    context.restore();
+
+    context.save();
+    context.font = '800 9px "DM Sans", sans-serif';
+    context.textAlign = 'right';
+    context.fillStyle = 'rgba(170, 214, 203, .56)';
+    context.fillText('CALIBRATION CHAMBER · 01', bay.x + bay.width - 18, bay.y + 19);
+    context.restore();
+  }
+
   function drawRoot(startX, startY, endX, endY, bendX, bendY, width, color) {
     context.save();
     context.lineCap = 'round';
@@ -726,6 +845,10 @@
   }
 
   function drawWallTarget(time) {
+    if (level.tutorial && tutorialPhase === 'alignment') {
+      drawAlignmentTargets(time);
+      return;
+    }
     const pulse = .76 + (Math.sin(time / 360) + 1) * .08;
     context.save();
     context.lineCap = 'round';
@@ -786,8 +909,102 @@
     context.restore();
   }
 
+  function drawAlignmentTargets(time) {
+    const pads = level.tutorial.pads;
+    context.save();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.setLineDash([5, 8]);
+    context.strokeStyle = 'rgba(120, 209, 195, .28)';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(pads[0].x, pads[0].y);
+    for (let index = 1; index < pads.length; index++) {
+      context.lineTo(pads[index].x, pads[index].y);
+    }
+    context.stroke();
+    context.setLineDash([]);
+
+    pads.forEach((pad, index) => {
+      const active = index === tutorialAlignmentIndex;
+      const complete = index < tutorialAlignmentIndex;
+      const radius = active ? 16 + (Math.sin(time / 190) + 1) * 2 : 12;
+      context.shadowColor = active
+        ? 'rgba(60, 238, 224, .9)'
+        : complete ? 'rgba(132, 240, 176, .7)' : 'rgba(232, 199, 128, .55)';
+      context.shadowBlur = active ? 20 : 10;
+      context.fillStyle = active
+        ? 'rgba(52, 213, 203, .22)'
+        : complete ? 'rgba(132, 240, 176, .2)' : 'rgba(232, 199, 128, .14)';
+      context.strokeStyle = active ? '#7af3e9' : complete ? '#9ce8b2' : '#e5c984';
+      context.lineWidth = active ? 2.5 : 1.5;
+      context.beginPath();
+      context.arc(pad.x, pad.y, radius, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.shadowBlur = 0;
+      context.fillStyle = '#f2f4dc';
+      context.font = '800 8px "DM Sans", sans-serif';
+      context.textAlign = 'center';
+      context.fillText(index === pads.length - 1 ? 'TRACE START' : `PAD ${index + 1}`, pad.x, pad.y - 23);
+      context.fillStyle = active ? '#8df5e8' : complete ? '#a8e8b6' : '#e5d09c';
+      context.beginPath();
+      context.arc(pad.x, pad.y, 3, 0, Math.PI * 2);
+      context.fill();
+    });
+    context.restore();
+  }
+
   function drawBlueprintPanel() {
     const panel = { x: 20, y: 18, width: 178, height: 151 };
+    if (level.tutorial && tutorialPhase === 'alignment') {
+      context.save();
+      context.fillStyle = 'rgba(12, 22, 27, .9)';
+      context.beginPath();
+      context.roundRect(panel.x, panel.y, panel.width, panel.height, 12);
+      context.fill();
+      context.strokeStyle = 'rgba(117, 207, 196, .34)';
+      context.lineWidth = 1;
+      context.stroke();
+      context.fillStyle = '#a8cfbd';
+      context.font = '800 9px "DM Sans", sans-serif';
+      context.textAlign = 'left';
+      context.fillText('PANTOGRAPH 101', panel.x + 13, panel.y + 18);
+      context.fillStyle = '#b7c8bb';
+      context.font = '600 8px "DM Sans", sans-serif';
+      context.fillText('MOVE AMBER INPUT', panel.x + 13, panel.y + 39);
+      context.fillText('LAND CYAN OUTPUT ON PADS', panel.x + 13, panel.y + 51);
+
+      context.strokeStyle = 'rgba(137, 186, 170, .42)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(panel.x + 36, panel.y + 78);
+      context.lineTo(panel.x + 142, panel.y + 78);
+      context.stroke();
+      for (let index = 0; index < level.tutorial.pads.length; index++) {
+        const x = panel.x + 36 + index * 53;
+        const complete = index < tutorialAlignmentIndex;
+        const active = index === tutorialAlignmentIndex;
+        context.fillStyle = active ? '#70ece0' : complete ? '#91e5a9' : '#52665e';
+        context.shadowColor = active ? 'rgba(72, 239, 221, .8)' : 'transparent';
+        context.shadowBlur = active ? 9 : 0;
+        context.beginPath();
+        context.arc(x, panel.y + 78, active ? 7 : 5, 0, Math.PI * 2);
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = '#9eafa2';
+        context.font = '700 7px "DM Sans", sans-serif';
+        context.textAlign = 'center';
+        context.fillText(String(index + 1), x, panel.y + 96);
+      }
+      context.fillStyle = '#91c9b2';
+      context.font = '700 8px "DM Sans", sans-serif';
+      context.textAlign = 'left';
+      context.fillText('ALIGN EACH PAD IN ORDER', panel.x + 13, panel.y + 120);
+      context.fillText('THEN TRACE THE PRACTICE L', panel.x + 13, panel.y + 135);
+      context.restore();
+      return;
+    }
     const pattern = patterns[level.pattern];
     const previewCenter = { x: panel.x + panel.width / 2, y: panel.y + 91 };
     const previewScale = 39;
@@ -977,7 +1194,9 @@
     context.font = '800 10px "DM Sans", sans-serif';
     const progress = Math.floor((traceProgress / tracePoints.length) * 100);
     const accuracy = getTraceAccuracy();
-    const text = `TRACE ${progress}% · ACC ${accuracy === null ? '—' : `${accuracy}%`} · ${scaleFactor}×`;
+    const text = level.tutorial && tutorialPhase === 'alignment'
+      ? `ALIGN ${tutorialAlignmentIndex + 1}/${level.tutorial.pads.length} · ${scaleFactor}×`
+      : `TRACE ${progress}% · ACC ${accuracy === null ? '—' : `${accuracy}%`} · ${scaleFactor}×`;
     const width = context.measureText(text).width + 24;
     context.fillStyle = 'rgba(15, 24, 27, .7)';
     context.beginPath();
@@ -1067,6 +1286,7 @@
     context.translate(viewOffsetX, viewOffsetY);
     context.scale(viewScale, viewScale);
     drawBackground();
+    drawTutorialRoom();
     drawDecor(timestamp);
     drawWallTarget(timestamp);
     drawNetwork();
