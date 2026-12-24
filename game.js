@@ -228,8 +228,15 @@
   let empLastPhase = 'dormant';
   let mostRecentlyUsedControl = null;
   let wallContactUntil = 0;
+  let lastFungalParticleAt = 0;
   const outputTrail = [];
   const particles = [];
+  const fungalMotes = Array.from({ length: 34 }, (_, index) => ({
+    x: 236 + (index * 197 + 41) % 690,
+    y: 112 + (index * 131 + 23) % 370,
+    phase: index * 1.71,
+    size: index % 5 === 0 ? 2 : 1.2,
+  }));
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -273,6 +280,7 @@
     empLastPhase = 'dormant';
     mostRecentlyUsedControl = scaleButtons.find((button) => Number(button.dataset.scale) === scaleFactor) || null;
     wallContactUntil = 0;
+    lastFungalParticleAt = 0;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
@@ -541,6 +549,7 @@
     outputTrail.push({ ...output });
     if (outputTrail.length > 1600) outputTrail.shift();
     const now = performance.now();
+    emitFungalParticle(previousOutput, output, now);
     checkWallCollision(previousOutput, output, now);
     checkSporeCollisions(now, previousOutput);
     if (won) return;
@@ -558,6 +567,29 @@
     }
     updateHud();
     checkForWin();
+  }
+
+  function emitFungalParticle(start, end, timestamp) {
+    if (timestamp - lastFungalParticleAt < 32) return;
+    lastFungalParticleAt = timestamp;
+    const midpoint = {
+      x: (start.x + end.x) / 2,
+      y: (start.y + end.y) / 2,
+    };
+    const angle = Math.atan2(end.y - start.y, end.x - start.x) + Math.PI / 2;
+    const drift = (Math.random() - .5) * 34;
+    particles.push({
+      x: midpoint.x,
+      y: midpoint.y,
+      vx: Math.cos(angle) * drift,
+      vy: Math.sin(angle) * drift - 12,
+      life: .42 + Math.random() * .28,
+      age: 0,
+      size: 1.2 + Math.random() * 1.8,
+      color: Math.random() > .5 ? '#a4f6d2' : '#a9eaff',
+      kind: 'mote',
+    });
+    if (particles.length > 180) particles.shift();
   }
 
   function getSporePhase(spore, timestamp) {
@@ -1284,16 +1316,19 @@
     const radius = 80 + clamped * (warning ? 260 : 430);
 
     context.save();
-    context.strokeStyle = warning
-      ? `rgba(232, 184, 104, ${.62 * (1 - clamped)})`
-      : `rgba(116, 229, 255, ${.72 * (1 - clamped)})`;
-    context.lineWidth = warning ? 3 : 5;
     context.setLineDash(warning ? [14, 10] : [5, 7]);
     context.shadowColor = warning ? 'rgba(241, 190, 112, .8)' : 'rgba(74, 220, 255, .9)';
     context.shadowBlur = 18;
-    context.beginPath();
-    context.arc(WIDTH / 2, HEIGHT / 2, radius, 0, Math.PI * 2);
-    context.stroke();
+    for (let ring = 0; ring < 3; ring++) {
+      const ringAlpha = Math.max(0, 1 - clamped - ring * .22);
+      context.strokeStyle = warning
+        ? `rgba(232, 184, 104, ${.58 * ringAlpha})`
+        : `rgba(116, 229, 255, ${.7 * ringAlpha})`;
+      context.lineWidth = (warning ? 3 : 5) - ring * .8;
+      context.beginPath();
+      context.arc(WIDTH / 2, HEIGHT / 2, radius + ring * 34, 0, Math.PI * 2);
+      context.stroke();
+    }
     context.setLineDash([]);
     context.restore();
 
@@ -1318,6 +1353,28 @@
     }
   }
 
+  function drawFungalMotes(time) {
+    context.save();
+    context.globalCompositeOperation = 'lighter';
+    for (const mote of fungalMotes) {
+      const shimmer = .28 + (Math.sin(time / 540 + mote.phase) + 1) * .2;
+      const drift = Math.sin(time / 2100 + mote.phase) * 5;
+      const x = mote.x + drift;
+      const y = mote.y + Math.cos(time / 2600 + mote.phase) * 4;
+      context.globalAlpha = shimmer;
+      context.shadowColor = '#b7f4a1';
+      context.shadowBlur = 9;
+      context.fillStyle = '#d5ffc0';
+      context.beginPath();
+      context.arc(x, y, mote.size, 0, Math.PI * 2);
+      context.fill();
+      context.shadowBlur = 0;
+      context.globalAlpha = shimmer * .35;
+      context.fillRect(x - .5, y - 5, 1, 3);
+    }
+    context.restore();
+  }
+
   function drawDormantSpores(time) {
     if (!level.spores) return;
     for (let index = 0; index < level.spores.length; index++) {
@@ -1332,6 +1389,16 @@
       context.save();
       context.translate(position.x, position.y);
       context.scale(pulse, pulse);
+      const aura = context.createRadialGradient(0, 0, 2, 0, 0, active ? 39 : warning ? 31 : 25);
+      aura.addColorStop(0, active
+        ? 'rgba(255, 92, 142, .35)'
+        : warning ? 'rgba(255, 201, 111, .24)' : 'rgba(177, 188, 213, .12)');
+      aura.addColorStop(1, 'rgba(100, 120, 140, 0)');
+      context.fillStyle = aura;
+      context.beginPath();
+      context.arc(0, 0, active ? 39 : warning ? 31 : 25, 0, Math.PI * 2);
+      context.fill();
+
       context.shadowBlur = active ? 28 : warning ? 18 : 7;
       context.shadowColor = active
         ? 'rgba(255, 82, 126, .95)'
@@ -1349,6 +1416,16 @@
 
       context.shadowBlur = 0;
       context.fillStyle = active ? '#ffd0dc' : warning ? '#f5dba2' : '#adb4c2';
+      const orbitPhase = time / (active ? 420 : 900) + index * 1.4;
+      context.globalAlpha = active ? .95 : warning ? .75 : .38;
+      for (let mote = 0; mote < 3; mote++) {
+        const angle = orbitPhase + mote * Math.PI * 2 / 3;
+        const orbit = active ? 24 : warning ? 21 : 18;
+        context.beginPath();
+        context.arc(Math.cos(angle) * orbit, Math.sin(angle) * orbit, active ? 2 : 1.5, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
       for (let dot = 0; dot < 6; dot++) {
         const angle = dot * Math.PI / 3 + time / 1800;
         const radius = dormant ? 6 : active ? 9 : 7;
@@ -1398,6 +1475,16 @@
     context.strokeStyle = '#c9fbff';
     context.lineWidth = 1.2;
     strokeTrail();
+
+    context.globalAlpha = .78;
+    context.shadowColor = 'rgba(177, 251, 255, .9)';
+    context.shadowBlur = 7;
+    context.strokeStyle = '#d7fcff';
+    context.lineWidth = 2;
+    context.setLineDash([2, 15]);
+    context.lineDashOffset = -time * .045;
+    strokeTrail();
+    context.setLineDash([]);
 
     const tipPoint = outputTrail[outputTrail.length - 1];
     context.globalAlpha = 1;
@@ -1554,8 +1641,10 @@
         age: 0,
         size: 2 + Math.random() * 3,
         color: colors[i % colors.length],
+        kind: 'burst',
       });
     }
+    if (particles.length > 180) particles.splice(0, particles.length - 180);
   }
 
   function drawParticles(dt) {
@@ -1572,11 +1661,33 @@
       }
       context.globalAlpha = 1 - particle.age / particle.life;
       context.fillStyle = particle.color;
+      context.shadowColor = particle.color;
+      context.shadowBlur = particle.kind === 'mote' ? 9 : 13;
       context.beginPath();
       context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       context.fill();
+      context.shadowBlur = 0;
+      if (particle.kind === 'mote') {
+        context.globalAlpha *= .48;
+        context.strokeStyle = particle.color;
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(particle.x, particle.y);
+        context.lineTo(particle.x - particle.vx * .08, particle.y - particle.vy * .08);
+        context.stroke();
+      } else {
+        context.strokeStyle = particle.color;
+        context.lineWidth = .8;
+        context.beginPath();
+        context.moveTo(particle.x - particle.size * 1.8, particle.y);
+        context.lineTo(particle.x + particle.size * 1.8, particle.y);
+        context.moveTo(particle.x, particle.y - particle.size * 1.8);
+        context.lineTo(particle.x, particle.y + particle.size * 1.8);
+        context.stroke();
+      }
     }
     context.globalAlpha = 1;
+    context.shadowBlur = 0;
   }
 
   function checkForWin() {
@@ -1620,6 +1731,7 @@
     drawBackground();
     drawTutorialRoom();
     drawDecor(timestamp);
+    drawFungalMotes(timestamp);
     updateEmpPulse(timestamp);
     drawEmpPulse(timestamp);
     drawWallTarget(timestamp);
