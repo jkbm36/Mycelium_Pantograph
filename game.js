@@ -13,6 +13,7 @@
   const resetButton = document.getElementById('reset-button');
   const nextButton = document.getElementById('next-button');
   const nextButtonText = document.getElementById('next-button-text');
+  const scaleButtons = [...document.querySelectorAll('.scale-selector')];
   const inputHandleButton = document.getElementById('input-handle-button');
   const outputHandleButton = document.getElementById('output-handle-button');
   const menuScreen = document.getElementById('menu-screen');
@@ -30,26 +31,26 @@
     {
       anchor: { x: 240, y: 355 },
       driver: { x: 325, y: 325 },
-      target: { x: 500, y: 275 },
-      hint: 'Move the amber joint until the turquoise tip reaches the bloom.',
+      target: { x: 525, y: 255 },
+      hint: 'Choose a drawing scale, then guide the output joint to the bloom.',
     },
     {
       anchor: { x: 260, y: 330 },
       driver: { x: 340, y: 375 },
       target: { x: 620, y: 400 },
-      hint: 'The output travels twice as far as the joint you move.',
+      hint: 'The output magnifies each small input movement. Adjust its drawing scale.',
     },
     {
       anchor: { x: 270, y: 360 },
       driver: { x: 340, y: 310 },
       target: { x: 540, y: 190 },
-      hint: 'Drag either glowing end joint to steer the whole network.',
+      hint: 'Switch drawing scales and steer the output into the upper bloom.',
     },
     {
       anchor: { x: 250, y: 340 },
       driver: { x: 320, y: 350 },
       target: { x: 650, y: 250 },
-      hint: 'A final long reach will carry the output to the far bloom.',
+      hint: 'Use a larger drawing scale to reach the distant bloom with a small movement.',
     },
   ];
 
@@ -74,6 +75,7 @@
   let driver;
   let output;
   let networkNodes;
+  let scaleFactor = 2;
   let activeJoint = 'driver';
   let selectedJoint = null;
   let isDragging = false;
@@ -101,8 +103,15 @@
   function loadLevel(index) {
     levelIndex = index;
     level = levels[levelIndex];
+    scaleFactor = 2;
+    for (const button of scaleButtons) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
+      button.disabled = false;
+    }
     driver = { ...level.driver };
     setActiveJoint('driver');
+    inputHandleButton.disabled = false;
+    outputHandleButton.disabled = false;
     selectedJoint = null;
     isDragging = false;
     won = false;
@@ -134,14 +143,14 @@
       length = 42;
     }
 
-    const maxLength = 220;
+    const maxLength = 420 / scaleFactor;
     if (length > maxLength) {
       dx *= maxLength / length;
       dy *= maxLength / length;
     }
 
-    dx = clamp(dx, (50 - level.anchor.x) / 2, (WIDTH - 50 - level.anchor.x) / 2);
-    dy = clamp(dy, (50 - level.anchor.y) / 2, (HEIGHT - 50 - level.anchor.y) / 2);
+    dx = clamp(dx, (50 - level.anchor.x) / scaleFactor, (WIDTH - 50 - level.anchor.x) / scaleFactor);
+    dy = clamp(dy, (50 - level.anchor.y) / scaleFactor, (HEIGHT - 50 - level.anchor.y) / scaleFactor);
     return { x: level.anchor.x + dx, y: level.anchor.y + dy };
   }
 
@@ -155,26 +164,26 @@
     const sideX = -unitY;
     const sideY = unitX;
     output = {
-      x: level.anchor.x + 2 * dx,
-      y: level.anchor.y + 2 * dy,
+      x: level.anchor.x + scaleFactor * dx,
+      y: level.anchor.y + scaleFactor * dy,
     };
 
     const pointAt = (along, across) => ({
-      x: level.anchor.x + length * (along * unitX + across * sideX),
-      y: level.anchor.y + length * (along * unitY + across * sideY),
+      x: level.anchor.x + scaleFactor * length * (along * unitX + across * sideX),
+      y: level.anchor.y + scaleFactor * length * (along * unitY + across * sideY),
     });
 
     networkNodes = {
       anchor: level.anchor,
       driver,
-      mid: pointAt(1.5, 0),
+      mid: pointAt(.75, 0),
       output,
-      upperA: pointAt(.62, .32),
-      upperB: pointAt(1.32, .3),
-      lowerA: pointAt(.58, -.32),
-      lowerB: pointAt(1.4, -.31),
-      sporeA: pointAt(.86, .68),
-      sporeB: pointAt(1.65, -.59),
+      upperA: pointAt(.31, .16),
+      upperB: pointAt(.66, .15),
+      lowerA: pointAt(.29, -.16),
+      lowerB: pointAt(.7, -.155),
+      sporeA: pointAt(.43, .34),
+      sporeB: pointAt(.825, -.295),
     };
   }
 
@@ -213,13 +222,13 @@
     const point = toWorld(event);
     driver = selectedJoint === 'output'
       ? {
-          x: level.anchor.x + (point.x - level.anchor.x) / 2,
-          y: level.anchor.y + (point.y - level.anchor.y) / 2,
+          x: level.anchor.x + (point.x - level.anchor.x) / scaleFactor,
+          y: level.anchor.y + (point.y - level.anchor.y) / scaleFactor,
         }
       : point;
     updateLinkage();
     outputTrail.push({ ...output });
-    if (outputTrail.length > 100) outputTrail.shift();
+    if (outputTrail.length > 800) outputTrail.shift();
     checkForWin();
     event.preventDefault();
   }
@@ -242,15 +251,15 @@
     if (!gameIsVisible || won) return;
     if (activeJoint === 'output') {
       driver = {
-        x: level.anchor.x + (output.x + offsetX - level.anchor.x) / 2,
-        y: level.anchor.y + (output.y + offsetY - level.anchor.y) / 2,
+        x: level.anchor.x + (output.x + offsetX - level.anchor.x) / scaleFactor,
+        y: level.anchor.y + (output.y + offsetY - level.anchor.y) / scaleFactor,
       };
     } else {
       driver = { x: driver.x + offsetX, y: driver.y + offsetY };
     }
     updateLinkage();
     outputTrail.push({ ...output });
-    if (outputTrail.length > 100) outputTrail.shift();
+    if (outputTrail.length > 800) outputTrail.shift();
     checkForWin();
   }
 
@@ -277,6 +286,18 @@
       return;
     }
     handleArrowKey(event);
+  }
+
+  function setScale(nextScale) {
+    if (won || scaleFactor === nextScale) return;
+    scaleFactor = nextScale;
+    for (const button of scaleButtons) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
+    }
+    outputTrail.length = 0;
+    updateLinkage();
+    objectiveText.textContent = `Drawing scale ${scaleFactor}× · each input move is enlarged at the output.`;
+    checkForWin();
   }
 
   function handleSelectorKeydown(event) {
@@ -320,6 +341,9 @@
   outputHandleButton.addEventListener('click', () => setActiveJoint('output'));
   inputHandleButton.addEventListener('keydown', handleSelectorKeydown);
   outputHandleButton.addEventListener('keydown', handleSelectorKeydown);
+  for (const button of scaleButtons) {
+    button.addEventListener('click', () => setScale(Number(button.dataset.scale)));
+  }
   resetButton.addEventListener('click', () => loadLevel(levelIndex));
   nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
   startButton.addEventListener('click', showGame);
@@ -667,13 +691,13 @@
     drawJoint(output.x, output.y, 'output', (selectedJoint || activeJoint) === 'output');
     drawLabel('ROOT PIVOT', level.anchor.x, level.anchor.y + 31, '#e9d39a');
     drawLabel('INPUT', driver.x, driver.y - 28, '#ffd09a');
-    drawLabel('OUTPUT · 2×', output.x, output.y - 31, '#a7f4df');
+    drawLabel(`OUTPUT · ${scaleFactor}×`, output.x, output.y - 31, '#a7f4df');
   }
 
   function drawBadge() {
     context.save();
     context.font = '800 10px "DM Sans", sans-serif';
-    const text = 'PANTOGRAPH  ·  2× MOTION';
+    const text = `TRACE SCALE  ·  ${scaleFactor}×`;
     const width = context.measureText(text).width + 24;
     context.fillStyle = 'rgba(15, 24, 27, .7)';
     context.beginPath();
@@ -735,8 +759,11 @@
     resultText.textContent = levelIndex === levels.length - 1 ? 'The grove is connected!' : 'Network connected!';
     resultBanner.classList.add('is-visible');
     resultBanner.setAttribute('aria-hidden', 'false');
-    objectiveText.textContent = `Bloom reached · 2× movement · Level ${String(levelIndex + 1).padStart(2, '0')}`;
+    objectiveText.textContent = `Bloom reached · ${scaleFactor}× drawing · Level ${String(levelIndex + 1).padStart(2, '0')}`;
     nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
+    for (const button of scaleButtons) button.disabled = true;
+    inputHandleButton.disabled = true;
+    outputHandleButton.disabled = true;
     nextButton.hidden = false;
   }
 

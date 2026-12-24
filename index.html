@@ -32,7 +32,7 @@
             <button class="button button-quiet menu-secondary" id="instructions-button" type="button">Instructions</button>
             <button class="button button-quiet menu-secondary" id="restart-game" type="button"><span aria-hidden="true">↻</span> Restart</button>
           </div>
-          <div class="menu-meta"><span>4 linkage puzzles</span><i aria-hidden="true"></i><span>One joint · twice the reach</span></div>
+          <div class="menu-meta"><span>4 linkage puzzles</span><i aria-hidden="true"></i><span>Scalable traces · up to 4×</span></div>
         </div>
         <div class="menu-art" aria-hidden="true">
           <div class="art-moon"></div>
@@ -60,7 +60,7 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Drag the amber input joint or turquoise output joint to move the connected network. Focus this canvas and use arrow keys to move the selected handle; press 1 for input or 2 for output."></canvas>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Drag the amber input joint or turquoise output joint to draw with a 2, 3, or 4 times scale. Focus this canvas and use arrow keys to move the selected handle; press 1 for input or 2 for output."></canvas>
           <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Drag either glowing joint</div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
@@ -68,14 +68,22 @@
           </div>
         </div>
 
-        <div class="handle-controls" role="group" aria-label="Select a pantograph handle for keyboard movement">
-          <span class="handle-control-label">Keyboard handle</span>
-          <button class="button button-quiet handle-selector" id="input-handle-button" type="button" aria-label="Select input joint for arrow-key movement" aria-pressed="true">
-            <span class="handle-dot handle-dot-input" aria-hidden="true"></span> Input joint <kbd>← ↑ ↓ →</kbd>
-          </button>
-          <button class="button button-quiet handle-selector" id="output-handle-button" type="button" aria-label="Select output joint for arrow-key movement" aria-pressed="false">
-            <span class="handle-dot handle-dot-output" aria-hidden="true"></span> Output joint <kbd>← ↑ ↓ →</kbd>
-          </button>
+        <div class="pantograph-toolbar">
+          <div class="scale-controls" role="group" aria-label="Choose drawing magnification">
+            <span class="handle-control-label">Drawing scale</span>
+            <button class="button button-quiet scale-selector" type="button" data-scale="2" aria-pressed="true">2×</button>
+            <button class="button button-quiet scale-selector" type="button" data-scale="3" aria-pressed="false">3×</button>
+            <button class="button button-quiet scale-selector" type="button" data-scale="4" aria-pressed="false">4×</button>
+          </div>
+          <div class="handle-controls" role="group" aria-label="Select a pantograph handle for keyboard movement">
+            <span class="handle-control-label">Keyboard handle</span>
+            <button class="button button-quiet handle-selector" id="input-handle-button" type="button" aria-label="Select input joint for arrow-key movement" aria-pressed="true">
+              <span class="handle-dot handle-dot-input" aria-hidden="true"></span> Input joint <kbd>← ↑ ↓ →</kbd>
+            </button>
+            <button class="button button-quiet handle-selector" id="output-handle-button" type="button" aria-label="Select output joint for arrow-key movement" aria-pressed="false">
+              <span class="handle-dot handle-dot-output" aria-hidden="true"></span> Output joint <kbd>← ↑ ↓ →</kbd>
+            </button>
+          </div>
         </div>
 
         <div class="game-footer">
@@ -111,8 +119,8 @@
       <p class="dialog-intro">The pantograph carries each small movement through the whole hyphae structure.</p>
       <ol class="instruction-list">
         <li><span>01</span><div><strong>Choose a joint</strong><small>Drag either glowing node, or select an Input/Output handle below the canvas.</small></div></li>
-        <li><span>02</span><div><strong>Move the network</strong><small>Use arrow keys to move the selected handle. With the canvas focused, press 1 or 2 to switch handles.</small></div></li>
-        <li><span>03</span><div><strong>Reach the bloom</strong><small>Linked hyphae move together; the output travels twice the input distance.</small></div></li>
+        <li><span>02</span><div><strong>Choose your drawing scale</strong><small>Set the output to 2×, 3×, or 4×. The output draws a magnified trail of every miniature move; changing scale clears the current trace.</small></div></li>
+        <li><span>03</span><div><strong>Reach the bloom</strong><small>Use arrow keys to move the selected handle. With the canvas focused, press 1 or 2 to switch handles.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
     </dialog>
