@@ -313,9 +313,13 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 960 / 600;
+  cursor: grab;
   touch-action: none;
   user-select: none;
 }
+
+canvas.is-dragging { cursor: grabbing; }
+canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offset: -3px; }
 
 .canvas-tip {
   position: absolute;

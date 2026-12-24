@@ -12,6 +12,7 @@
   const resultText = document.getElementById('result-text');
   const resetButton = document.getElementById('reset-button');
   const nextButton = document.getElementById('next-button');
+  const nextButtonText = document.getElementById('next-button-text');
   const menuScreen = document.getElementById('menu-screen');
   const gameScreen = document.getElementById('game-screen');
   const howTo = document.getElementById('how-to');
@@ -25,73 +26,63 @@
 
   const levels = [
     {
-      start: { x: 112, y: 493 },
-      goal: { x: 836, y: 500 },
-      star: { x: 482, y: 391 },
-      blocks: [
-        { x: 346, y: 482, w: 26, h: 82, color: '#cf9260' },
-        { x: 570, y: 437, w: 28, h: 127, color: '#cf9260' },
-      ],
-      hint: 'A gentle arc will carry you over the little walls.',
+      anchor: { x: 240, y: 355 },
+      driver: { x: 325, y: 325 },
+      target: { x: 500, y: 275 },
+      hint: 'Move the amber joint until the turquoise tip reaches the bloom.',
     },
     {
-      start: { x: 105, y: 512 },
-      goal: { x: 838, y: 495 },
-      star: { x: 535, y: 260 },
-      blocks: [
-        { x: 300, y: 443, w: 27, h: 121, color: '#cc8f5e' },
-        { x: 473, y: 352, w: 28, h: 212, color: '#cc8f5e' },
-        { x: 682, y: 430, w: 28, h: 134, color: '#cc8f5e' },
-        { x: 205, y: 425, w: 125, h: 20, angle: -0.22, color: '#e5b46d' },
-      ],
-      hint: 'The tilted board can give your orb a useful lift.',
+      anchor: { x: 260, y: 330 },
+      driver: { x: 340, y: 375 },
+      target: { x: 620, y: 400 },
+      hint: 'The output travels twice as far as the joint you move.',
     },
     {
-      start: { x: 108, y: 507 },
-      goal: { x: 845, y: 496 },
-      star: { x: 725, y: 292 },
-      blocks: [
-        { x: 280, y: 388, w: 28, h: 176, color: '#c88d5b' },
-        { x: 471, y: 275, w: 28, h: 180, color: '#c88d5b' },
-        { x: 650, y: 372, w: 28, h: 192, color: '#c88d5b' },
-        { x: 290, y: 377, w: 190, h: 20, angle: -0.37, color: '#e5b46d' },
-        { x: 495, y: 265, w: 170, h: 20, angle: 0.36, color: '#e5b46d' },
-      ],
-      hint: 'Use the sloping boards to steer around the tall gate.',
+      anchor: { x: 270, y: 360 },
+      driver: { x: 340, y: 310 },
+      target: { x: 540, y: 190 },
+      hint: 'Drag either glowing end joint to steer the whole network.',
     },
     {
-      start: { x: 104, y: 500 },
-      goal: { x: 846, y: 493 },
-      star: { x: 492, y: 220 },
-      blocks: [
-        { x: 243, y: 416, w: 30, h: 148, color: '#c88d5b' },
-        { x: 424, y: 332, w: 30, h: 232, color: '#c88d5b' },
-        { x: 615, y: 391, w: 30, h: 173, color: '#c88d5b' },
-        { x: 778, y: 439, w: 26, h: 125, color: '#c88d5b' },
-        { x: 251, y: 404, w: 184, h: 19, angle: -0.42, color: '#e5b46d' },
-        { x: 453, y: 322, w: 169, h: 19, angle: 0.37, color: '#e5b46d' },
-        { x: 642, y: 380, w: 142, h: 19, angle: -0.21, color: '#e5b46d' },
-      ],
-      hint: 'A little more power helps clear the final step.',
+      anchor: { x: 250, y: 340 },
+      driver: { x: 320, y: 350 },
+      target: { x: 650, y: 250 },
+      hint: 'A final long reach will carry the output to the far bloom.',
     },
+  ];
+
+  const links = [
+    { from: 'anchor', to: 'driver', kind: 'spine' },
+    { from: 'driver', to: 'mid', kind: 'spine' },
+    { from: 'mid', to: 'output', kind: 'spine' },
+    { from: 'anchor', to: 'upperA', kind: 'branch' },
+    { from: 'upperA', to: 'upperB', kind: 'branch' },
+    { from: 'upperB', to: 'output', kind: 'branch' },
+    { from: 'driver', to: 'lowerA', kind: 'branch' },
+    { from: 'lowerA', to: 'lowerB', kind: 'branch' },
+    { from: 'lowerB', to: 'mid', kind: 'branch' },
+    { from: 'upperA', to: 'sporeA', kind: 'fine' },
+    { from: 'sporeA', to: 'upperB', kind: 'fine' },
+    { from: 'lowerB', to: 'sporeB', kind: 'fine' },
+    { from: 'sporeB', to: 'output', kind: 'fine' },
   ];
 
   let levelIndex = 0;
   let level;
-  let ball;
-  let pointer = null;
-  let aiming = false;
-  let dragging = false;
+  let driver;
+  let output;
+  let networkNodes;
+  let selectedJoint = null;
+  let isDragging = false;
   let won = false;
-  let collected = false;
-  let shots = 0;
+  let gameIsVisible = false;
   let lastTime = 0;
   let animationId = 0;
-  let gameIsVisible = false;
   let dpr = 1;
   let viewScale = 1;
   let viewOffsetX = 0;
   let viewOffsetY = 0;
+  const outputTrail = [];
   const particles = [];
 
   function resizeCanvas() {
@@ -107,78 +98,152 @@
   function loadLevel(index) {
     levelIndex = index;
     level = levels[levelIndex];
-    ball = { x: level.start.x, y: level.start.y, vx: 0, vy: 0, r: 15, active: false };
-    pointer = null;
-    aiming = false;
-    dragging = false;
+    driver = { ...level.driver };
+    selectedJoint = null;
+    isDragging = false;
     won = false;
-    collected = false;
-    shots = 0;
+    outputTrail.length = 0;
     particles.length = 0;
+    updateLinkage();
     levelLabel.textContent = `LEVEL ${String(levelIndex + 1).padStart(2, '0')}`;
-    objectiveText.textContent = 'Collect the star, then find the portal.';
+    objectiveText.textContent = level.hint;
     tip.classList.remove('is-hidden');
     resultBanner.classList.remove('is-visible');
+    resultBanner.setAttribute('aria-hidden', 'true');
     nextButton.hidden = true;
-  }
-
-  function toWorld(event) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left - viewOffsetX) / viewScale;
-    const y = (event.clientY - rect.top - viewOffsetY) / viewScale;
-    return { x, y };
   }
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
 
-  function startAim(event) {
-    if (won || ball.active) return;
-    const pos = toWorld(event);
-    const dx = pos.x - ball.x;
-    const dy = pos.y - ball.y;
-    if (Math.hypot(dx, dy) > 58) return;
-    canvas.setPointerCapture(event.pointerId);
-    pointer = pos;
-    aiming = true;
-    dragging = true;
-    tip.classList.add('is-hidden');
-    event.preventDefault();
+  function constrainDriver(point) {
+    let dx = point.x - level.anchor.x;
+    let dy = point.y - level.anchor.y;
+    let length = Math.hypot(dx, dy);
+    if (length < 42) {
+      const direction = length > 0
+        ? { x: dx / length, y: dy / length }
+        : { x: 1, y: 0 };
+      dx = direction.x * 42;
+      dy = direction.y * 42;
+      length = 42;
+    }
+
+    const maxLength = 220;
+    if (length > maxLength) {
+      dx *= maxLength / length;
+      dy *= maxLength / length;
+    }
+
+    dx = clamp(dx, (50 - level.anchor.x) / 2, (WIDTH - 50 - level.anchor.x) / 2);
+    dy = clamp(dy, (50 - level.anchor.y) / 2, (HEIGHT - 50 - level.anchor.y) / 2);
+    return { x: level.anchor.x + dx, y: level.anchor.y + dy };
   }
 
-  function moveAim(event) {
-    if (!dragging) return;
-    pointer = toWorld(event);
-    const dx = ball.x - pointer.x;
-    const dy = ball.y - pointer.y;
+  function updateLinkage() {
+    driver = constrainDriver(driver);
+    const dx = driver.x - level.anchor.x;
+    const dy = driver.y - level.anchor.y;
     const length = Math.hypot(dx, dy);
-    const limit = 105;
-    if (length > limit) {
-      pointer.x = ball.x - (dx / length) * limit;
-      pointer.y = ball.y - (dy / length) * limit;
-    }
+    const unitX = dx / length;
+    const unitY = dy / length;
+    const sideX = -unitY;
+    const sideY = unitX;
+    output = {
+      x: level.anchor.x + 2 * dx,
+      y: level.anchor.y + 2 * dy,
+    };
+
+    const pointAt = (along, across) => ({
+      x: level.anchor.x + length * (along * unitX + across * sideX),
+      y: level.anchor.y + length * (along * unitY + across * sideY),
+    });
+
+    networkNodes = {
+      anchor: level.anchor,
+      driver,
+      mid: pointAt(1.5, 0),
+      output,
+      upperA: pointAt(.62, .32),
+      upperB: pointAt(1.32, .3),
+      lowerA: pointAt(.58, -.32),
+      lowerB: pointAt(1.4, -.31),
+      sporeA: pointAt(.86, .68),
+      sporeB: pointAt(1.65, -.59),
+    };
+  }
+
+  function toWorld(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left - viewOffsetX) / viewScale,
+      y: (event.clientY - rect.top - viewOffsetY) / viewScale,
+    };
+  }
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function beginJointDrag(event) {
+    if (won) return;
+    const point = toWorld(event);
+    const driverDistance = distance(point, driver);
+    const outputDistance = distance(point, output);
+    const hitRadius = 29;
+    if (Math.min(driverDistance, outputDistance) > hitRadius) return;
+
+    selectedJoint = driverDistance <= outputDistance ? 'driver' : 'output';
+    isDragging = true;
+    canvas.classList.add('is-dragging');
+    canvas.setPointerCapture(event.pointerId);
+    tip.classList.add('is-hidden');
+    moveJoint(event);
     event.preventDefault();
   }
 
-  function releaseAim(event) {
-    if (!dragging) return;
-    dragging = false;
+  function moveJoint(event) {
+    if (!isDragging || !selectedJoint) return;
+    const point = toWorld(event);
+    driver = selectedJoint === 'output'
+      ? {
+          x: level.anchor.x + (point.x - level.anchor.x) / 2,
+          y: level.anchor.y + (point.y - level.anchor.y) / 2,
+        }
+      : point;
+    updateLinkage();
+    outputTrail.push({ ...output });
+    if (outputTrail.length > 100) outputTrail.shift();
+    checkForWin();
+    event.preventDefault();
+  }
+
+  function endJointDrag(event) {
+    if (!isDragging) return;
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    const dx = ball.x - pointer.x;
-    const dy = ball.y - pointer.y;
-    const pull = Math.hypot(dx, dy);
-    aiming = false;
-    if (pull < 12) {
-      pointer = null;
-      return;
-    }
-    const power = 7.1;
-    ball.vx = dx * power;
-    ball.vy = dy * power;
-    ball.active = true;
-    shots += 1;
-    pointer = null;
+    isDragging = false;
+    selectedJoint = null;
+    canvas.classList.remove('is-dragging');
+  }
+
+  function handleCanvasKeydown(event) {
+    if (!gameIsVisible || won) return;
+    const step = event.shiftKey ? 20 : 9;
+    const offsets = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    driver = { x: driver.x + offset[0], y: driver.y + offset[1] };
+    updateLinkage();
+    outputTrail.push({ ...output });
+    if (outputTrail.length > 100) outputTrail.shift();
+    checkForWin();
+    event.preventDefault();
   }
 
   function showGame() {
@@ -203,10 +268,11 @@
     menuButton.hidden = true;
   }
 
-  canvas.addEventListener('pointerdown', startAim);
-  canvas.addEventListener('pointermove', moveAim);
-  canvas.addEventListener('pointerup', releaseAim);
-  canvas.addEventListener('pointercancel', releaseAim);
+  canvas.addEventListener('pointerdown', beginJointDrag);
+  canvas.addEventListener('pointermove', moveJoint);
+  canvas.addEventListener('pointerup', endJointDrag);
+  canvas.addEventListener('pointercancel', endJointDrag);
+  canvas.addEventListener('keydown', handleCanvasKeydown);
   resetButton.addEventListener('click', () => loadLevel(levelIndex));
   nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
   startButton.addEventListener('click', showGame);
@@ -385,7 +451,6 @@
     drawRoot(865, 0, 808, 110, 843, 51, 8, 'rgba(135, 120, 84, .48)');
     drawRoot(960, 53, 879, 182, 931, 118, 6, 'rgba(136, 139, 94, .4)');
     drawRoot(558, 0, 530, 76, 581, 38, 5, 'rgba(112, 121, 88, .3)');
-
     drawRoot(40, 559, 102, 522, 71, 548, 8, 'rgba(113, 134, 92, .64)');
     drawRoot(102, 559, 139, 536, 121, 552, 4, 'rgba(129, 143, 96, .52)');
     drawRoot(906, 559, 842, 520, 879, 544, 8, 'rgba(113, 134, 92, .64)');
@@ -411,351 +476,220 @@
     context.restore();
   }
 
-  function drawGoal(time) {
-    const { x, y } = level.goal;
-    const pulse = 1 + Math.sin(time / 330) * .06;
+  function drawTarget(time) {
+    const pulse = 1 + Math.sin(time / 310) * .055;
     context.save();
-    context.translate(x, y);
+    context.translate(level.target.x, level.target.y);
     context.scale(pulse, pulse);
-    context.fillStyle = 'rgba(160,115,207,.12)';
+    context.shadowColor = 'rgba(239, 195, 106, .9)';
+    context.shadowBlur = 25;
+    context.fillStyle = 'rgba(239, 195, 106, .1)';
     context.beginPath();
-    context.arc(0, 0, 49, 0, Math.PI * 2);
+    context.arc(0, 0, 43, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = '#a77bc5';
-    context.beginPath();
-    context.arc(0, 0, 32, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = '#8059a4';
-    context.beginPath();
-    context.arc(0, 0, 23, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = '#362b54';
-    context.beginPath();
-    context.ellipse(0, 3, 17, 18, 0, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = 'rgba(238,220,255,.92)';
-    context.beginPath();
-    context.ellipse(-5, -12, 7, 3, -.5, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
-    drawTinyStar(x + 32, y - 34, 7, '#fff0a8');
-  }
-
-  function drawStar(x, y, radius, color, rotation = -Math.PI / 2) {
-    context.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 === 0 ? radius : radius * .44;
-      const angle = rotation + i * Math.PI / 5;
-      const px = x + Math.cos(angle) * r;
-      const py = y + Math.sin(angle) * r;
-      if (i === 0) context.moveTo(px, py);
-      else context.lineTo(px, py);
-    }
-    context.closePath();
-    context.fillStyle = color;
-    context.fill();
-  }
-
-  function drawTinyStar(x, y, radius, color) {
-    context.save();
-    context.shadowColor = color;
-    context.shadowBlur = 10;
-    drawStar(x, y, radius, color);
-    context.restore();
-  }
-
-  function drawCollectible(time) {
-    if (collected) return;
-    const bob = Math.sin(time / 240) * 5;
-    const x = level.star.x;
-    const y = level.star.y + bob;
-    context.fillStyle = 'rgba(242,189,83,.19)';
-    context.beginPath();
-    context.arc(x, y, 26 + Math.sin(time / 200) * 2, 0, Math.PI * 2);
-    context.fill();
-    context.save();
-    context.shadowColor = '#e9b24b';
-    context.shadowBlur = 18;
-    drawStar(x, y, 16, '#f3bd56');
-    context.restore();
-    drawStar(x, y, 7, '#ffefb6');
-  }
-
-  function drawBlock(block) {
-    context.save();
-    context.translate(block.x + block.w / 2, block.y + block.h / 2);
-    context.rotate(block.angle || 0);
-    const x = -block.w / 2;
-    const y = -block.h / 2;
-    context.fillStyle = 'rgba(79,64,44,.12)';
-    roundedRect(x + 3, y + 5, block.w, block.h, 7);
-    context.fill();
-    context.fillStyle = block.color;
-    roundedRect(x, y, block.w, block.h, 7);
-    context.fill();
-    context.fillStyle = 'rgba(255,255,255,.28)';
-    roundedRect(x + 4, y + 3, Math.max(4, block.w - 8), 4, 3);
-    context.fill();
-    context.restore();
-  }
-
-  function roundedRect(x, y, width, height, radius) {
-    context.beginPath();
-    context.roundRect(x, y, width, height, radius);
-  }
-
-  function drawSlingshot() {
-    const x = level.start.x;
-    const y = level.start.y;
-    context.fillStyle = 'rgba(74,77,51,.1)';
-    context.beginPath();
-    context.ellipse(x, 562, 42, 8, 0, 0, Math.PI * 2);
-    context.fill();
-    context.strokeStyle = '#8c6549';
-    context.lineWidth = 10;
-    context.lineCap = 'round';
-    context.beginPath();
-    context.moveTo(x - 15, 559);
-    context.lineTo(x - 7, y - 3);
-    context.moveTo(x + 15, 559);
-    context.lineTo(x + 7, y - 3);
-    context.stroke();
-    context.strokeStyle = '#d8a980';
-    context.lineWidth = 3;
-    context.beginPath();
-    context.moveTo(x - 10, y + 7);
-    context.lineTo(x + 10, y + 7);
-    context.stroke();
-  }
-
-  function drawBall() {
-    context.save();
-    context.shadowColor = 'rgba(51,105,72,.25)';
-    context.shadowBlur = 15;
-    context.shadowOffsetY = 6;
-    const gradient = context.createRadialGradient(ball.x - 6, ball.y - 7, 2, ball.x, ball.y, ball.r + 2);
-    gradient.addColorStop(0, '#f8ffe6');
-    gradient.addColorStop(.33, '#a7e58e');
-    gradient.addColorStop(1, '#55a869');
-    context.fillStyle = gradient;
-    context.beginPath();
-    context.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-    context.fill();
-    context.shadowColor = 'transparent';
-    context.fillStyle = 'rgba(255,255,255,.82)';
-    context.beginPath();
-    context.ellipse(ball.x - 5, ball.y - 7, 4, 2.4, -.4, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
-  }
-
-  function getShotVelocity() {
-    if (!pointer) return { x: 0, y: 0 };
-    const dx = ball.x - pointer.x;
-    const dy = ball.y - pointer.y;
-    return { x: dx * 7.1, y: dy * 7.1 };
-  }
-
-  function drawAim() {
-    if (!aiming || !pointer) return;
-    const velocity = getShotVelocity();
-    context.strokeStyle = 'rgba(190, 237, 177, .86)';
-    context.lineWidth = 3;
-    context.setLineDash([6, 6]);
-    context.beginPath();
-    context.moveTo(ball.x, ball.y);
-    context.lineTo(pointer.x, pointer.y);
-    context.stroke();
-    context.setLineDash([]);
-    context.fillStyle = 'rgba(228, 248, 211, .94)';
-    context.beginPath();
-    context.arc(pointer.x, pointer.y, 6, 0, Math.PI * 2);
-    context.fill();
-    context.strokeStyle = 'rgba(139, 199, 144, .88)';
+    context.shadowBlur = 0;
+    context.strokeStyle = 'rgba(241, 202, 119, .48)';
     context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, 30, 0, Math.PI * 2);
     context.stroke();
+    context.strokeStyle = '#f1d78d';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(0, 0, 19, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = 'rgba(246, 220, 147, .18)';
+    context.beginPath();
+    context.arc(0, 0, 13, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
 
-    let x = ball.x;
-    let y = ball.y;
-    let vx = velocity.x;
-    let vy = velocity.y;
-    for (let i = 1; i <= 23; i++) {
-      const dt = .075;
-      vx *= .995;
-      vy += 590 * dt;
-      x += vx * dt;
-      y += vy * dt;
-      if (y > 562 || x < 20 || x > 940) break;
-      const alpha = (1 - i / 27) * .76;
-      context.fillStyle = `rgba(199, 239, 169, ${alpha})`;
-      context.beginPath();
-      context.arc(x, y, Math.max(1.7, 4.2 - i * .1), 0, Math.PI * 2);
-      context.fill();
-    }
+    context.save();
+    context.textAlign = 'center';
+    context.font = '800 10px "DM Sans", sans-serif';
+    context.fillStyle = 'rgba(244, 218, 153, .86)';
+    context.fillText('BLOOM', level.target.x, level.target.y + 53);
+    context.restore();
   }
 
-  function createBurst(x, y, color, count = 18) {
-    for (let i = 0; i < count; i++) {
+  function drawTrail() {
+    if (outputTrail.length < 2) return;
+    context.save();
+    context.lineWidth = 2;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = 'rgba(121, 231, 197, .31)';
+    context.beginPath();
+    context.moveTo(outputTrail[0].x, outputTrail[0].y);
+    for (let i = 1; i < outputTrail.length; i++) {
+      context.lineTo(outputTrail[i].x, outputTrail[i].y);
+    }
+    context.stroke();
+    context.restore();
+  }
+
+  function drawLink(link, index) {
+    const from = networkNodes[link.from];
+    const to = networkNodes[link.to];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    const normalX = -dy / length;
+    const normalY = dx / length;
+    const bend = link.kind === 'spine' ? 0 : ((index % 3) - 1) * 5;
+    const midX = (from.x + to.x) / 2 + normalX * bend;
+    const midY = (from.y + to.y) / 2 + normalY * bend;
+    const width = link.kind === 'spine' ? 8 : link.kind === 'branch' ? 5 : 3;
+    const color = link.kind === 'spine' ? '#81bd91' : link.kind === 'branch' ? '#649d83' : '#9aaf83';
+    const glow = link.kind === 'spine' ? 'rgba(126, 223, 163, .55)' : 'rgba(93, 186, 142, .27)';
+
+    context.save();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.shadowColor = glow;
+    context.shadowBlur = link.kind === 'spine' ? 16 : 9;
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.quadraticCurveTo(midX, midY, to.x, to.y);
+    context.stroke();
+    context.shadowBlur = 0;
+    context.strokeStyle = 'rgba(223, 246, 199, .36)';
+    context.lineWidth = link.kind === 'spine' ? 1.7 : 1;
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.quadraticCurveTo(midX, midY, to.x, to.y);
+    context.stroke();
+    context.restore();
+  }
+
+  function drawJoint(x, y, kind, isActive) {
+    const styles = {
+      fixed: { fill: '#e2c47d', ring: '#f5dd9a', glow: 'rgba(235, 198, 111, .7)', radius: 8 },
+      driver: { fill: '#f4ad62', ring: '#ffe0a2', glow: 'rgba(255, 179, 91, .82)', radius: 11 },
+      output: { fill: '#79e0c3', ring: '#c4ffe7', glow: 'rgba(91, 255, 209, .92)', radius: 12 },
+      node: { fill: '#aac99a', ring: '#d3ebba', glow: 'rgba(151, 218, 154, .48)', radius: 5.5 },
+    };
+    const style = styles[kind];
+    context.save();
+    context.shadowColor = style.glow;
+    context.shadowBlur = isActive ? 25 : kind === 'node' ? 9 : 18;
+    context.fillStyle = style.fill;
+    context.beginPath();
+    context.arc(x, y, style.radius + (isActive ? 3 : 0), 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = style.ring;
+    context.lineWidth = isActive ? 3 : 2;
+    context.beginPath();
+    context.arc(x, y, style.radius + (isActive ? 3 : 0), 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = '#f7f5d9';
+    context.beginPath();
+    context.arc(x - style.radius * .25, y - style.radius * .25, Math.max(2, style.radius * .22), 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
+  function drawLabel(text, x, y, color) {
+    context.save();
+    context.font = '800 10px "DM Sans", sans-serif';
+    context.textAlign = 'center';
+    const width = context.measureText(text).width + 18;
+    context.fillStyle = 'rgba(16, 25, 28, .82)';
+    context.beginPath();
+    context.roundRect(x - width / 2, y - 10, width, 20, 8);
+    context.fill();
+    context.strokeStyle = 'rgba(184, 211, 176, .18)';
+    context.lineWidth = 1;
+    context.stroke();
+    context.fillStyle = color;
+    context.textBaseline = 'middle';
+    context.fillText(text, x, y + .5);
+    context.restore();
+  }
+
+  function drawNetwork() {
+    for (let i = 0; i < links.length; i++) drawLink(links[i], i);
+    drawJoint(networkNodes.anchor.x, networkNodes.anchor.y, 'fixed', false);
+    for (const key of ['mid', 'upperA', 'upperB', 'lowerA', 'lowerB', 'sporeA', 'sporeB']) {
+      drawJoint(networkNodes[key].x, networkNodes[key].y, 'node', false);
+    }
+    drawJoint(driver.x, driver.y, 'driver', selectedJoint === 'driver');
+    drawJoint(output.x, output.y, 'output', selectedJoint === 'output');
+    drawLabel('ROOT PIVOT', level.anchor.x, level.anchor.y + 31, '#e9d39a');
+    drawLabel('INPUT', driver.x, driver.y - 28, '#ffd09a');
+    drawLabel('OUTPUT · 2×', output.x, output.y - 31, '#a7f4df');
+  }
+
+  function drawBadge() {
+    context.save();
+    context.font = '800 10px "DM Sans", sans-serif';
+    const text = 'PANTOGRAPH  ·  2× MOTION';
+    const width = context.measureText(text).width + 24;
+    context.fillStyle = 'rgba(15, 24, 27, .7)';
+    context.beginPath();
+    context.roundRect(WIDTH - width - 18, 19, width, 27, 13);
+    context.fill();
+    context.fillStyle = '#a4c6a5';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, WIDTH - width / 2 - 18, 32.5);
+    context.restore();
+  }
+
+  function createBurst(x, y) {
+    const colors = ['#9df0c8', '#e7d28f', '#c2a8f4', '#f4a8cc'];
+    for (let i = 0; i < 32; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 55 + Math.random() * 190;
+      const speed = 35 + Math.random() * 145;
       particles.push({
-        x, y,
+        x,
+        y,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 45,
+        vy: Math.sin(angle) * speed,
         life: .65 + Math.random() * .55,
         age: 0,
-        size: 2 + Math.random() * 4,
-        color,
+        size: 2 + Math.random() * 3,
+        color: colors[i % colors.length],
       });
     }
   }
 
   function drawParticles(dt) {
     for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.age += dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy += 180 * dt;
-      if (p.age >= p.life) {
+      const particle = particles[i];
+      particle.age += dt;
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vx *= .985;
+      particle.vy *= .985;
+      if (particle.age >= particle.life) {
         particles.splice(i, 1);
         continue;
       }
-      context.globalAlpha = 1 - p.age / p.life;
-      context.fillStyle = p.color;
+      context.globalAlpha = 1 - particle.age / particle.life;
+      context.fillStyle = particle.color;
       context.beginPath();
-      context.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       context.fill();
     }
     context.globalAlpha = 1;
   }
 
-  function collideWithBlock(block) {
-    const angle = -(block.angle || 0);
-    const cx = block.x + block.w / 2;
-    const cy = block.y + block.h / 2;
-    const dx = ball.x - cx;
-    const dy = ball.y - cy;
-    const localX = dx * Math.cos(angle) - dy * Math.sin(angle);
-    const localY = dx * Math.sin(angle) + dy * Math.cos(angle);
-    const halfW = block.w / 2;
-    const halfH = block.h / 2;
-    const nearestX = clamp(localX, -halfW, halfW);
-    const nearestY = clamp(localY, -halfH, halfH);
-    const nx = localX - nearestX;
-    const ny = localY - nearestY;
-    const distanceSq = nx * nx + ny * ny;
-    if (distanceSq >= ball.r * ball.r) return;
-
-    let normalX;
-    let normalY;
-    let penetration;
-    const distance = Math.sqrt(distanceSq);
-    if (distance > .001) {
-      normalX = nx / distance;
-      normalY = ny / distance;
-      penetration = ball.r - distance;
-    } else {
-      const overlapX = halfW + ball.r - Math.abs(localX);
-      const overlapY = halfH + ball.r - Math.abs(localY);
-      if (overlapX < overlapY) {
-        normalX = localX < 0 ? -1 : 1;
-        normalY = 0;
-        penetration = overlapX;
-      } else {
-        normalX = 0;
-        normalY = localY < 0 ? -1 : 1;
-        penetration = overlapY;
-      }
-    }
-
-    const worldNormalX = normalX * Math.cos(-angle) - normalY * Math.sin(-angle);
-    const worldNormalY = normalX * Math.sin(-angle) + normalY * Math.cos(-angle);
-    ball.x += worldNormalX * penetration;
-    ball.y += worldNormalY * penetration;
-    const normalVelocity = ball.vx * worldNormalX + ball.vy * worldNormalY;
-    if (normalVelocity < 0) {
-      ball.vx -= 1.72 * normalVelocity * worldNormalX;
-      ball.vy -= 1.72 * normalVelocity * worldNormalY;
-      ball.vx *= .985;
-      ball.vy *= .985;
-    }
-  }
-
-  function resolveWorldBounds() {
-    if (ball.x - ball.r < 5) {
-      ball.x = 5 + ball.r;
-      ball.vx = Math.abs(ball.vx) * .7;
-    }
-    if (ball.x + ball.r > WIDTH - 5) {
-      ball.x = WIDTH - 5 - ball.r;
-      ball.vx = -Math.abs(ball.vx) * .7;
-    }
-    if (ball.y + ball.r > 564) {
-      ball.y = 564 - ball.r;
-      if (ball.vy > 0) {
-        ball.vy = -ball.vy * .48;
-        ball.vx *= .88;
-        if (Math.abs(ball.vy) < 70) ball.vy = 0;
-      }
-    }
-    if (ball.y - ball.r < 4) {
-      ball.y = ball.r + 4;
-      ball.vy = Math.abs(ball.vy) * .65;
-    }
-  }
-
-  function updatePhysics(dt) {
-    if (!gameIsVisible || !ball.active || won) return;
-    const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
-    const step = dt / steps;
-    for (let i = 0; i < steps; i++) {
-      ball.vy += 590 * step;
-      ball.vx *= Math.pow(.999, step * 60);
-      ball.vy *= Math.pow(.999, step * 60);
-      ball.x += ball.vx * step;
-      ball.y += ball.vy * step;
-      resolveWorldBounds();
-      for (const block of level.blocks) collideWithBlock(block);
-
-      if (!collected && Math.hypot(ball.x - level.star.x, ball.y - level.star.y) < ball.r + 19) {
-        collected = true;
-        objectiveText.textContent = 'Star collected! Now find the portal.';
-        createBurst(level.star.x, level.star.y, '#f2bb54', 20);
-      }
-
-      if (collected && Math.hypot(ball.x - level.goal.x, ball.y - level.goal.y) < 32 + ball.r * .5) {
-        winLevel();
-        break;
-      }
-    }
-
-    if (ball.y > HEIGHT + 80 || ball.x < -80 || ball.x > WIDTH + 80) {
-      loadLevel(levelIndex);
-      resultText.textContent = 'Try a different angle!';
-      resultBanner.classList.add('is-visible');
-      window.setTimeout(() => resultBanner.classList.remove('is-visible'), 1200);
-      return;
-    }
-
-    if (Math.hypot(ball.vx, ball.vy) < 8 && ball.y + ball.r >= 563) {
-      ball.vx = 0;
-      ball.vy = 0;
-      ball.active = false;
-      ball.sleeping = true;
-      if (!won) {
-        objectiveText.textContent = collected ? 'Star collected! Reset and try the portal.' : `Missed the star — ${level.hint}`;
-      }
-    }
-  }
-
-  function winLevel() {
+  function checkForWin() {
+    if (won || distance(output, level.target) > 29) return;
     won = true;
-    ball.active = false;
-    createBurst(level.goal.x, level.goal.y, '#b8e9a1', 34);
-    resultText.textContent = levelIndex === levels.length - 1 ? 'A perfect little journey!' : 'Lovely shot!';
+    isDragging = false;
+    selectedJoint = null;
+    canvas.classList.remove('is-dragging');
+    createBurst(level.target.x, level.target.y);
+    resultText.textContent = levelIndex === levels.length - 1 ? 'The grove is connected!' : 'Network connected!';
     resultBanner.classList.add('is-visible');
-    objectiveText.textContent = `Star collected · ${shots} ${shots === 1 ? 'shot' : 'shots'}`;
+    resultBanner.setAttribute('aria-hidden', 'false');
+    objectiveText.textContent = `Bloom reached · 2× movement · Level ${String(levelIndex + 1).padStart(2, '0')}`;
+    nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
     nextButton.hidden = false;
   }
 
@@ -768,21 +702,16 @@
     context.scale(viewScale, viewScale);
     drawBackground();
     drawDecor(timestamp);
-    drawGoal(timestamp);
-    drawCollectible(timestamp);
-    for (const block of level.blocks) drawBlock(block);
-    drawSlingshot();
-    drawAim();
-    updatePhysics(dt);
+    drawTarget(timestamp);
+    drawTrail();
+    drawNetwork();
+    drawBadge();
     drawParticles(dt);
-    drawBall();
     animationId = window.requestAnimationFrame(drawFrame);
   }
 
   function start() {
     loadLevel(0);
-    if (animationId) window.cancelAnimationFrame(animationId);
-    animationId = 0;
   }
 
   start();
