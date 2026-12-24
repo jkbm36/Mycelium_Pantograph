@@ -30,29 +30,74 @@
   const levels = [
     {
       anchor: { x: 240, y: 355 },
-      driver: { x: 325, y: 325 },
-      target: { x: 525, y: 255 },
-      hint: 'Choose a drawing scale, then guide the output joint to the bloom.',
+      pattern: 'mushroom',
+      center: { x: 575, y: 265 },
+      size: 84,
+      hint: 'Trace the mushroom cap and stem from the green start marker.',
     },
     {
       anchor: { x: 260, y: 330 },
-      driver: { x: 340, y: 375 },
-      target: { x: 620, y: 400 },
-      hint: 'The output magnifies each small input movement. Adjust its drawing scale.',
+      pattern: 'star',
+      center: { x: 575, y: 260 },
+      size: 78,
+      hint: 'Follow the star points in order; the miniature blueprint shows the route.',
     },
     {
       anchor: { x: 270, y: 360 },
-      driver: { x: 340, y: 310 },
-      target: { x: 540, y: 190 },
-      hint: 'Switch drawing scales and steer the output into the upper bloom.',
+      pattern: 'leaf',
+      center: { x: 555, y: 260 },
+      size: 95,
+      hint: 'Trace the long leaf outline without lifting the glowing output.',
     },
     {
       anchor: { x: 250, y: 340 },
-      driver: { x: 320, y: 350 },
-      target: { x: 650, y: 250 },
-      hint: 'Use a larger drawing scale to reach the distant bloom with a small movement.',
+      pattern: 'fern',
+      center: { x: 570, y: 270 },
+      size: 90,
+      hint: 'Follow the winding fern from its base all the way to the tip.',
     },
   ];
+
+  const starPoints = Array.from({ length: 11 }, (_, index) => {
+    const angle = -Math.PI / 2 + index * Math.PI / 5;
+    const radius = index % 2 === 0 ? 1 : .44;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  });
+  const spiralPoints = Array.from({ length: 58 }, (_, index) => {
+    const progress = index / 57;
+    const angle = -Math.PI / 2 + progress * Math.PI * 4;
+    const radius = .07 + progress * .86;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  });
+  const patterns = {
+    mushroom: {
+      name: 'MUSHROOM',
+      points: [
+        [-.18, .56], [-.17, .04], [-.45, .04], [-.43, -.08], [-.36, -.22],
+        [-.22, -.33], [-.04, -.39], [.16, -.36], [.33, -.25], [.43, -.1],
+        [.46, .04], [.14, .04], [.15, .56], [-.18, .56],
+      ],
+    },
+    star: { name: 'STAR', points: starPoints },
+    leaf: {
+      name: 'LEAF',
+      points: [
+        [0, .58], [-.22, .39], [-.4, .14], [-.49, -.15], [-.43, -.43],
+        [-.19, -.3], [0, -.58], [.24, -.35], [.46, -.28], [.4, .02],
+        [.22, .34], [0, .58],
+      ],
+    },
+    fern: {
+      name: 'FERN',
+      points: [
+        [0, .56], [-.22, .39], [0, .39], [.25, .22], [0, .22],
+        [-.3, .04], [0, .04], [.32, -.14], [0, -.14],
+        [-.24, -.33], [0, -.33], [.08, -.56],
+      ],
+    },
+    spiral: { name: 'SPIRAL', points: spiralPoints },
+  };
+  const TRACE_TOLERANCE = 16;
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -74,6 +119,8 @@
   let level;
   let driver;
   let output;
+  let tracePoints = [];
+  let traceProgress = 0;
   let networkNodes;
   let scaleFactor = 2;
   let activeJoint = 'driver';
@@ -108,16 +155,19 @@
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
       button.disabled = false;
     }
-    driver = { ...level.driver };
+    tracePoints = buildTracePoints(level);
+    driver = driverForOutput(tracePoints[0]);
     setActiveJoint('driver');
     inputHandleButton.disabled = false;
     outputHandleButton.disabled = false;
     selectedJoint = null;
     isDragging = false;
     won = false;
+    traceProgress = 1;
     outputTrail.length = 0;
     particles.length = 0;
     updateLinkage();
+    outputTrail.push({ ...output });
     levelLabel.textContent = `LEVEL ${String(levelIndex + 1).padStart(2, '0')}`;
     objectiveText.textContent = level.hint;
     tip.classList.remove('is-hidden');
@@ -128,6 +178,35 @@
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function buildTracePoints(currentLevel) {
+    const pattern = patterns[currentLevel.pattern];
+    const rawPoints = pattern.points.map(([x, y]) => ({
+      x: currentLevel.center.x + x * currentLevel.size,
+      y: currentLevel.center.y + y * currentLevel.size,
+    }));
+    const densePoints = [rawPoints[0]];
+    for (let index = 1; index < rawPoints.length; index++) {
+      const start = rawPoints[index - 1];
+      const end = rawPoints[index];
+      const steps = Math.max(1, Math.ceil(distance(start, end) / 11));
+      for (let step = 1; step <= steps; step++) {
+        const progress = step / steps;
+        densePoints.push({
+          x: start.x + (end.x - start.x) * progress,
+          y: start.y + (end.y - start.y) * progress,
+        });
+      }
+    }
+    return densePoints;
+  }
+
+  function driverForOutput(point) {
+    return {
+      x: level.anchor.x + (point.x - level.anchor.x) / scaleFactor,
+      y: level.anchor.y + (point.y - level.anchor.y) / scaleFactor,
+    };
   }
 
   function constrainDriver(point) {
@@ -213,13 +292,13 @@
     canvas.classList.add('is-dragging');
     canvas.setPointerCapture(event.pointerId);
     tip.classList.add('is-hidden');
-    moveJoint(event);
     event.preventDefault();
   }
 
   function moveJoint(event) {
     if (!isDragging || !selectedJoint) return;
     const point = toWorld(event);
+    const previousOutput = { ...output };
     driver = selectedJoint === 'output'
       ? {
           x: level.anchor.x + (point.x - level.anchor.x) / scaleFactor,
@@ -227,10 +306,30 @@
         }
       : point;
     updateLinkage();
-    outputTrail.push({ ...output });
-    if (outputTrail.length > 800) outputTrail.shift();
-    checkForWin();
+    recordOutputMove(previousOutput);
     event.preventDefault();
+  }
+
+  function distanceToSegment(point, start, end) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared === 0) return distance(point, start);
+    const progress = clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1);
+    return distance(point, { x: start.x + progress * dx, y: start.y + progress * dy });
+  }
+
+  function recordOutputMove(previousOutput) {
+    if (distance(previousOutput, output) < .1) return;
+    outputTrail.push({ ...output });
+    if (outputTrail.length > 1600) outputTrail.shift();
+    while (
+      traceProgress < tracePoints.length
+      && distanceToSegment(tracePoints[traceProgress], previousOutput, output) <= TRACE_TOLERANCE
+    ) {
+      traceProgress++;
+    }
+    checkForWin();
   }
 
   function endJointDrag(event) {
@@ -249,6 +348,7 @@
 
   function moveActiveJoint(offsetX, offsetY) {
     if (!gameIsVisible || won) return;
+    const previousOutput = { ...output };
     if (activeJoint === 'output') {
       driver = {
         x: level.anchor.x + (output.x + offsetX - level.anchor.x) / scaleFactor,
@@ -258,9 +358,7 @@
       driver = { x: driver.x + offsetX, y: driver.y + offsetY };
     }
     updateLinkage();
-    outputTrail.push({ ...output });
-    if (outputTrail.length > 800) outputTrail.shift();
-    checkForWin();
+    recordOutputMove(previousOutput);
   }
 
   function handleArrowKey(event) {
@@ -290,14 +388,19 @@
 
   function setScale(nextScale) {
     if (won || scaleFactor === nextScale) return;
+    const previousOutput = { ...output };
     scaleFactor = nextScale;
     for (const button of scaleButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
     }
     outputTrail.length = 0;
+    driver = driverForOutput(previousOutput);
     updateLinkage();
-    objectiveText.textContent = `Drawing scale ${scaleFactor}× · each input move is enlarged at the output.`;
-    checkForWin();
+    traceProgress = distance(output, tracePoints[0]) <= TRACE_TOLERANCE ? 1 : 0;
+    outputTrail.push({ ...output });
+    objectiveText.textContent = traceProgress
+      ? `Scale ${scaleFactor}× selected · continue tracing from the green start.`
+      : `Scale ${scaleFactor}× selected · return the output to the green start marker.`;
   }
 
   function handleSelectorKeydown(event) {
@@ -547,49 +650,132 @@
     context.restore();
   }
 
-  function drawTarget(time) {
-    const pulse = 1 + Math.sin(time / 310) * .055;
+  function tracePath(points) {
+    if (points.length === 0) return;
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index++) {
+      context.lineTo(points[index].x, points[index].y);
+    }
+  }
+
+  function drawWallTarget(time) {
+    const pulse = .76 + (Math.sin(time / 360) + 1) * .08;
     context.save();
-    context.translate(level.target.x, level.target.y);
-    context.scale(pulse, pulse);
-    context.shadowColor = 'rgba(239, 195, 106, .9)';
-    context.shadowBlur = 25;
-    context.fillStyle = 'rgba(239, 195, 106, .1)';
-    context.beginPath();
-    context.arc(0, 0, 43, 0, Math.PI * 2);
-    context.fill();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.globalAlpha = pulse;
+    context.shadowColor = 'rgba(242, 197, 112, .85)';
+    context.shadowBlur = 20;
+    context.strokeStyle = 'rgba(241, 196, 106, .25)';
+    context.lineWidth = 11;
+    tracePath(tracePoints);
+    context.stroke();
     context.shadowBlur = 0;
-    context.strokeStyle = 'rgba(241, 202, 119, .48)';
-    context.lineWidth = 2;
-    context.beginPath();
-    context.arc(0, 0, 30, 0, Math.PI * 2);
+    context.strokeStyle = 'rgba(245, 211, 139, .83)';
+    context.lineWidth = 2.5;
+    context.setLineDash([7, 7]);
+    tracePath(tracePoints);
     context.stroke();
-    context.strokeStyle = '#f1d78d';
-    context.lineWidth = 3;
+    context.setLineDash([]);
+
+    if (traceProgress > 1) {
+      const completed = tracePoints.slice(0, Math.min(traceProgress, tracePoints.length));
+      context.shadowColor = 'rgba(104, 239, 190, .8)';
+      context.shadowBlur = 14;
+      context.strokeStyle = 'rgba(116, 239, 191, .88)';
+      context.lineWidth = 4;
+      tracePath(completed);
+      context.stroke();
+    }
+    context.restore();
+
+    const start = tracePoints[0];
+    context.save();
+    context.shadowColor = 'rgba(125, 255, 193, .9)';
+    context.shadowBlur = 17;
+    context.fillStyle = '#95f0b5';
     context.beginPath();
-    context.arc(0, 0, 19, 0, Math.PI * 2);
-    context.stroke();
-    context.fillStyle = 'rgba(246, 220, 147, .18)';
-    context.beginPath();
-    context.arc(0, 0, 13, 0, Math.PI * 2);
+    context.arc(start.x, start.y, 6, 0, Math.PI * 2);
     context.fill();
     context.restore();
+
+    const end = tracePoints[tracePoints.length - 1];
+    if (distance(start, end) > 18) {
+      context.save();
+      context.shadowColor = 'rgba(244, 187, 120, .9)';
+      context.shadowBlur = 14;
+      context.fillStyle = '#f0c47e';
+      context.beginPath();
+      context.arc(end.x, end.y, 5, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
 
     context.save();
     context.textAlign = 'center';
     context.font = '800 10px "DM Sans", sans-serif';
     context.fillStyle = 'rgba(244, 218, 153, .86)';
-    context.fillText('BLOOM', level.target.x, level.target.y + 53);
+    context.fillText(`${patterns[level.pattern].name} · WALL TRACE`, level.center.x, level.center.y + level.size + 25);
+    context.restore();
+  }
+
+  function drawBlueprintPanel() {
+    const panel = { x: 20, y: 18, width: 178, height: 151 };
+    const pattern = patterns[level.pattern];
+    const previewCenter = { x: panel.x + panel.width / 2, y: panel.y + 91 };
+    const previewScale = 39;
+    const previewPoints = pattern.points.map(([x, y]) => ({
+      x: previewCenter.x + x * previewScale,
+      y: previewCenter.y + y * previewScale,
+    }));
+
+    context.save();
+    context.fillStyle = 'rgba(12, 22, 27, .88)';
+    context.beginPath();
+    context.roundRect(panel.x, panel.y, panel.width, panel.height, 12);
+    context.fill();
+    context.strokeStyle = 'rgba(151, 192, 175, .38)';
+    context.lineWidth = 1;
+    context.stroke();
+    context.fillStyle = '#a8cfbd';
+    context.font = '800 9px "DM Sans", sans-serif';
+    context.textAlign = 'left';
+    context.fillText('MINI BLUEPRINT', panel.x + 13, panel.y + 18);
+
+    context.save();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = 'rgba(101, 225, 210, .2)';
+    context.lineWidth = 7;
+    tracePath(previewPoints);
+    context.stroke();
+    context.strokeStyle = '#9be6d3';
+    context.lineWidth = 2;
+    context.setLineDash([3, 3]);
+    tracePath(previewPoints);
+    context.stroke();
+    context.restore();
+
+    context.fillStyle = '#95f0b5';
+    context.beginPath();
+    context.arc(previewPoints[0].x, previewPoints[0].y, 3.5, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#869c92';
+    context.font = '600 8px "DM Sans", sans-serif';
+    context.fillText('START AT GREEN · TRACE THE WALL', panel.x + 13, panel.y + 139);
     context.restore();
   }
 
   function drawTrail() {
     if (outputTrail.length < 2) return;
     context.save();
-    context.lineWidth = 2;
+    context.shadowColor = 'rgba(91, 255, 209, .8)';
+    context.shadowBlur = 12;
+    context.lineWidth = 4;
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.strokeStyle = 'rgba(121, 231, 197, .31)';
+    context.strokeStyle = 'rgba(111, 244, 199, .88)';
     context.beginPath();
     context.moveTo(outputTrail[0].x, outputTrail[0].y);
     for (let i = 1; i < outputTrail.length; i++) {
@@ -697,7 +883,8 @@
   function drawBadge() {
     context.save();
     context.font = '800 10px "DM Sans", sans-serif';
-    const text = `TRACE SCALE  ·  ${scaleFactor}×`;
+    const progress = Math.floor((traceProgress / tracePoints.length) * 100);
+    const text = `${progress}% TRACED  ·  ${scaleFactor}×`;
     const width = context.measureText(text).width + 24;
     context.fillStyle = 'rgba(15, 24, 27, .7)';
     context.beginPath();
@@ -750,16 +937,16 @@
   }
 
   function checkForWin() {
-    if (won || distance(output, level.target) > 29) return;
+    if (won || traceProgress < tracePoints.length) return;
     won = true;
     isDragging = false;
     selectedJoint = null;
     canvas.classList.remove('is-dragging');
-    createBurst(level.target.x, level.target.y);
-    resultText.textContent = levelIndex === levels.length - 1 ? 'The grove is connected!' : 'Network connected!';
+    createBurst(tracePoints[tracePoints.length - 1].x, tracePoints[tracePoints.length - 1].y);
+    resultText.textContent = levelIndex === levels.length - 1 ? 'The grove pattern is complete!' : 'Blueprint traced!';
     resultBanner.classList.add('is-visible');
     resultBanner.setAttribute('aria-hidden', 'false');
-    objectiveText.textContent = `Bloom reached · ${scaleFactor}× drawing · Level ${String(levelIndex + 1).padStart(2, '0')}`;
+    objectiveText.textContent = `${patterns[level.pattern].name} traced · ${scaleFactor}× drawing · Level ${String(levelIndex + 1).padStart(2, '0')}`;
     nextButtonText.textContent = levelIndex === levels.length - 1 ? 'Grow again' : 'Next level';
     for (const button of scaleButtons) button.disabled = true;
     inputHandleButton.disabled = true;
@@ -776,9 +963,10 @@
     context.scale(viewScale, viewScale);
     drawBackground();
     drawDecor(timestamp);
-    drawTarget(timestamp);
+    drawWallTarget(timestamp);
     drawTrail();
     drawNetwork();
+    drawBlueprintPanel();
     drawBadge();
     drawParticles(dt);
     animationId = window.requestAnimationFrame(drawFrame);

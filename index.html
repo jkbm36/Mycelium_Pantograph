@@ -24,7 +24,7 @@
         <div class="menu-copy">
           <p class="eyebrow">A GLOWING LITTLE ADVENTURE</p>
           <h1 id="menu-title">Grow the<br>living <span>pattern.</span></h1>
-          <p class="menu-description">Guide a living hyphae network with a delicate pantograph. Move one joint and watch the whole grove respond.</p>
+          <p class="menu-description">Copy miniature fungal blueprints onto the cavern wall. A delicate pantograph turns tiny joint movements into giant glowing traces.</p>
           <div class="menu-actions">
             <button class="button button-primary menu-start" id="start-game" type="button">
               <span aria-hidden="true">✦</span> Start Game <span class="button-arrow" aria-hidden="true">→</span>
@@ -54,14 +54,14 @@
         <div class="game-heading">
           <div>
             <p class="eyebrow">CONNECT · GUIDE · GROW</p>
-            <h1>Move the <span>network.</span></h1>
+            <h1>Trace the <span>blueprint.</span></h1>
           </div>
           <div class="level-pill"><span class="level-dot"></span><span id="level-label">LEVEL 01</span></div>
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Drag the amber input joint or turquoise output joint to draw with a 2, 3, or 4 times scale. Focus this canvas and use arrow keys to move the selected handle; press 1 for input or 2 for output."></canvas>
-          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Drag either glowing joint</div>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Match the miniature blueprint to the giant wall tracing target. Drag either glowing joint to draw with a 2, 3, or 4 times scale."></canvas>
+          <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Start at the green dot, trace the wall shape</div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
             <span id="result-text">Network connected!</span>
@@ -89,7 +89,7 @@
         <div class="game-footer">
           <div class="objective">
             <span class="objective-icon" aria-hidden="true">✦</span>
-            <span id="objective-text" aria-live="polite">Guide the glowing output node to the bloom.</span>
+            <span id="objective-text" aria-live="polite">Trace the wall pattern using the miniature blueprint.</span>
           </div>
           <div class="controls">
             <button class="button button-quiet" id="reset-button" type="button" aria-label="Restart level">
@@ -103,11 +103,11 @@
       </section>
 
       <footer class="how-to" id="how-to" hidden>
-        <span><b>01</b> Drag or select a joint</span>
+        <span><b>01</b> Match the mini blueprint</span>
         <span class="how-divider" aria-hidden="true">·</span>
-        <span><b>02</b> Use arrows to move it</span>
+        <span><b>02</b> Trace the glowing wall line</span>
         <span class="how-divider" aria-hidden="true">·</span>
-        <span><b>03</b> Touch the bloom target</span>
+        <span><b>03</b> Complete the pattern</span>
       </footer>
     </main>
     <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
@@ -116,11 +116,11 @@
         <button class="dialog-close" id="close-instructions" type="button" aria-label="Close instructions">×</button>
       </div>
       <h2 id="instructions-title">How the network moves</h2>
-      <p class="dialog-intro">The pantograph carries each small movement through the whole hyphae structure.</p>
+      <p class="dialog-intro">Copy a miniature fungal blueprint by tracing its giant glowing outline on the cavern wall.</p>
       <ol class="instruction-list">
-        <li><span>01</span><div><strong>Choose a joint</strong><small>Drag either glowing node, or select an Input/Output handle below the canvas.</small></div></li>
-        <li><span>02</span><div><strong>Choose your drawing scale</strong><small>Set the output to 2×, 3×, or 4×. The output draws a magnified trail of every miniature move; changing scale clears the current trace.</small></div></li>
-        <li><span>03</span><div><strong>Reach the bloom</strong><small>Use arrow keys to move the selected handle. With the canvas focused, press 1 or 2 to switch handles.</small></div></li>
+        <li><span>01</span><div><strong>Find the start</strong><small>Begin at the green marker. Compare the miniature blueprint with its larger wall outline.</small></div></li>
+        <li><span>02</span><div><strong>Trace the shape</strong><small>Move the input joint and follow the wall path with the glowing output. Choose 2×, 3×, or 4× magnification.</small></div></li>
+        <li><span>03</span><div><strong>Use either control</strong><small>Drag a glowing joint or select a handle and use arrow keys. Press 1/2 on the canvas to switch.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
     </dialog>
