@@ -60,12 +60,22 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-label="Hyphae pantograph. Drag the amber input joint or turquoise output joint to move the connected network. Use arrow keys when the canvas is focused."></canvas>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Drag the amber input joint or turquoise output joint to move the connected network. Focus this canvas and use arrow keys to move the selected handle; press 1 for input or 2 for output."></canvas>
           <div class="canvas-tip" id="canvas-tip"><span aria-hidden="true">↗</span> Drag either glowing joint</div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
             <span id="result-text">Network connected!</span>
           </div>
+        </div>
+
+        <div class="handle-controls" role="group" aria-label="Select a pantograph handle for keyboard movement">
+          <span class="handle-control-label">Keyboard handle</span>
+          <button class="button button-quiet handle-selector" id="input-handle-button" type="button" aria-label="Select input joint for arrow-key movement" aria-pressed="true">
+            <span class="handle-dot handle-dot-input" aria-hidden="true"></span> Input joint <kbd>← ↑ ↓ →</kbd>
+          </button>
+          <button class="button button-quiet handle-selector" id="output-handle-button" type="button" aria-label="Select output joint for arrow-key movement" aria-pressed="false">
+            <span class="handle-dot handle-dot-output" aria-hidden="true"></span> Output joint <kbd>← ↑ ↓ →</kbd>
+          </button>
         </div>
 
         <div class="game-footer">
@@ -85,9 +95,9 @@
       </section>
 
       <footer class="how-to" id="how-to" hidden>
-        <span><b>01</b> Move the amber joint</span>
+        <span><b>01</b> Drag or select a joint</span>
         <span class="how-divider" aria-hidden="true">·</span>
-        <span><b>02</b> Guide its linked output</span>
+        <span><b>02</b> Use arrows to move it</span>
         <span class="how-divider" aria-hidden="true">·</span>
         <span><b>03</b> Touch the bloom target</span>
       </footer>
@@ -100,9 +110,9 @@
       <h2 id="instructions-title">How the network moves</h2>
       <p class="dialog-intro">The pantograph carries each small movement through the whole hyphae structure.</p>
       <ol class="instruction-list">
-        <li><span>01</span><div><strong>Choose a joint</strong><small>Drag the amber input or the turquoise output node.</small></div></li>
-        <li><span>02</span><div><strong>Watch the pantograph</strong><small>Linked hyphae move together; the output travels twice the input distance.</small></div></li>
-        <li><span>03</span><div><strong>Reach the bloom</strong><small>Guide the glowing output joint into the target ring. Arrow keys also move the input.</small></div></li>
+        <li><span>01</span><div><strong>Choose a joint</strong><small>Drag either glowing node, or select an Input/Output handle below the canvas.</small></div></li>
+        <li><span>02</span><div><strong>Move the network</strong><small>Use arrow keys to move the selected handle. With the canvas focused, press 1 or 2 to switch handles.</small></div></li>
+        <li><span>03</span><div><strong>Reach the bloom</strong><small>Linked hyphae move together; the output travels twice the input distance.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
     </dialog>

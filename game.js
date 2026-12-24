@@ -13,6 +13,8 @@
   const resetButton = document.getElementById('reset-button');
   const nextButton = document.getElementById('next-button');
   const nextButtonText = document.getElementById('next-button-text');
+  const inputHandleButton = document.getElementById('input-handle-button');
+  const outputHandleButton = document.getElementById('output-handle-button');
   const menuScreen = document.getElementById('menu-screen');
   const gameScreen = document.getElementById('game-screen');
   const howTo = document.getElementById('how-to');
@@ -72,6 +74,7 @@
   let driver;
   let output;
   let networkNodes;
+  let activeJoint = 'driver';
   let selectedJoint = null;
   let isDragging = false;
   let won = false;
@@ -99,6 +102,7 @@
     levelIndex = index;
     level = levels[levelIndex];
     driver = { ...level.driver };
+    setActiveJoint('driver');
     selectedJoint = null;
     isDragging = false;
     won = false;
@@ -195,6 +199,7 @@
     if (Math.min(driverDistance, outputDistance) > hitRadius) return;
 
     selectedJoint = driverDistance <= outputDistance ? 'driver' : 'output';
+    setActiveJoint(selectedJoint);
     isDragging = true;
     canvas.classList.add('is-dragging');
     canvas.setPointerCapture(event.pointerId);
@@ -227,8 +232,29 @@
     canvas.classList.remove('is-dragging');
   }
 
-  function handleCanvasKeydown(event) {
+  function setActiveJoint(joint) {
+    activeJoint = joint;
+    inputHandleButton.setAttribute('aria-pressed', String(joint === 'driver'));
+    outputHandleButton.setAttribute('aria-pressed', String(joint === 'output'));
+  }
+
+  function moveActiveJoint(offsetX, offsetY) {
     if (!gameIsVisible || won) return;
+    if (activeJoint === 'output') {
+      driver = {
+        x: level.anchor.x + (output.x + offsetX - level.anchor.x) / 2,
+        y: level.anchor.y + (output.y + offsetY - level.anchor.y) / 2,
+      };
+    } else {
+      driver = { x: driver.x + offsetX, y: driver.y + offsetY };
+    }
+    updateLinkage();
+    outputTrail.push({ ...output });
+    if (outputTrail.length > 100) outputTrail.shift();
+    checkForWin();
+  }
+
+  function handleArrowKey(event) {
     const step = event.shiftKey ? 20 : 9;
     const offsets = {
       ArrowLeft: [-step, 0],
@@ -237,13 +263,25 @@
       ArrowDown: [0, step],
     };
     const offset = offsets[event.key];
-    if (!offset) return;
-    driver = { x: driver.x + offset[0], y: driver.y + offset[1] };
-    updateLinkage();
-    outputTrail.push({ ...output });
-    if (outputTrail.length > 100) outputTrail.shift();
-    checkForWin();
+    if (!offset) return false;
+    moveActiveJoint(offset[0], offset[1]);
     event.preventDefault();
+    return true;
+  }
+
+  function handleCanvasKeydown(event) {
+    if (!gameIsVisible || won) return;
+    if (event.key === '1' || event.key === '2') {
+      setActiveJoint(event.key === '1' ? 'driver' : 'output');
+      event.preventDefault();
+      return;
+    }
+    handleArrowKey(event);
+  }
+
+  function handleSelectorKeydown(event) {
+    if (!gameIsVisible || won) return;
+    handleArrowKey(event);
   }
 
   function showGame() {
@@ -276,6 +314,12 @@
   canvas.addEventListener('pointerup', endJointDrag);
   canvas.addEventListener('pointercancel', endJointDrag);
   canvas.addEventListener('keydown', handleCanvasKeydown);
+  inputHandleButton.addEventListener('focus', () => setActiveJoint('driver'));
+  outputHandleButton.addEventListener('focus', () => setActiveJoint('output'));
+  inputHandleButton.addEventListener('click', () => setActiveJoint('driver'));
+  outputHandleButton.addEventListener('click', () => setActiveJoint('output'));
+  inputHandleButton.addEventListener('keydown', handleSelectorKeydown);
+  outputHandleButton.addEventListener('keydown', handleSelectorKeydown);
   resetButton.addEventListener('click', () => loadLevel(levelIndex));
   nextButton.addEventListener('click', () => loadLevel((levelIndex + 1) % levels.length));
   startButton.addEventListener('click', showGame);
@@ -619,8 +663,8 @@
     for (const key of ['mid', 'upperA', 'upperB', 'lowerA', 'lowerB', 'sporeA', 'sporeB']) {
       drawJoint(networkNodes[key].x, networkNodes[key].y, 'node', false);
     }
-    drawJoint(driver.x, driver.y, 'driver', selectedJoint === 'driver');
-    drawJoint(output.x, output.y, 'output', selectedJoint === 'output');
+    drawJoint(driver.x, driver.y, 'driver', (selectedJoint || activeJoint) === 'driver');
+    drawJoint(output.x, output.y, 'output', (selectedJoint || activeJoint) === 'output');
     drawLabel('ROOT PIVOT', level.anchor.x, level.anchor.y + 31, '#e9d39a');
     drawLabel('INPUT', driver.x, driver.y - 28, '#ffd09a');
     drawLabel('OUTPUT · 2×', output.x, output.y - 31, '#a7f4df');
