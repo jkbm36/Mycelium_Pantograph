@@ -13,19 +13,64 @@
 * { box-sizing: border-box; }
 
 body {
+  position: relative;
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
   color: var(--ink);
   background:
-    radial-gradient(ellipse at 16% 11%, rgba(69, 108, 78, .2), transparent 30rem),
-    radial-gradient(ellipse at 87% 90%, rgba(107, 68, 124, .13), transparent 28rem),
-    var(--paper);
+    radial-gradient(ellipse at 16% 11%, rgba(69, 108, 78, .24), transparent 30rem),
+    radial-gradient(ellipse at 87% 90%, rgba(107, 68, 124, .18), transparent 28rem),
+    linear-gradient(135deg, #11191d 0%, #182326 48%, #10171c 100%);
+}
+
+body::before,
+body::after {
+  position: fixed;
+  z-index: 0;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  pointer-events: none;
+  content: "";
+  opacity: .62;
+}
+
+body::before {
+  top: -92px;
+  left: -112px;
+  background:
+    radial-gradient(circle at 50% 20%, #6e9d79 0 7px, transparent 8px),
+    radial-gradient(circle at 31% 31%, #9bc49a 0 38px, transparent 39px),
+    radial-gradient(circle at 69% 31%, #bdd1a3 0 38px, transparent 39px),
+    radial-gradient(circle at 31% 69%, #d1a7b7 0 38px, transparent 39px),
+    radial-gradient(circle at 69% 69%, #a98db5 0 38px, transparent 39px),
+    radial-gradient(circle at 50% 50%, #dfc48a 0 16px, #7d9e74 17px 21px, transparent 22px),
+    radial-gradient(circle at 52% 52%, rgba(116, 150, 112, .55) 0 118px, transparent 119px);
+  filter: drop-shadow(0 10px 22px rgba(7, 14, 16, .38));
+  transform: rotate(-18deg);
+}
+
+body::after {
+  right: -118px;
+  bottom: -106px;
+  background:
+    radial-gradient(circle at 50% 18%, #8eb09a 0 7px, transparent 8px),
+    radial-gradient(circle at 30% 34%, #b9cfa3 0 40px, transparent 41px),
+    radial-gradient(circle at 70% 34%, #d6b0bc 0 40px, transparent 41px),
+    radial-gradient(circle at 30% 70%, #9d88ac 0 40px, transparent 41px),
+    radial-gradient(circle at 70% 70%, #8fb0bd 0 40px, transparent 41px),
+    radial-gradient(circle at 50% 50%, #e3c98f 0 16px, #7d9e74 17px 21px, transparent 22px),
+    radial-gradient(circle at 52% 52%, rgba(116, 150, 112, .45) 0 120px, transparent 121px);
+  filter: drop-shadow(0 10px 22px rgba(7, 14, 16, .38));
+  transform: rotate(22deg);
 }
 
 button { font: inherit; }
 
 .game-shell {
+  position: relative;
+  z-index: 1;
   width: min(100% - 48px, 1120px);
   margin: 0 auto;
   padding: 22px 0 30px;
