@@ -88,7 +88,7 @@
         </div>
 
         <div class="canvas-wrap">
-          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2" aria-label="Hyphae pantograph. Level 1 is a controlled alignment tutorial: land the cyan output on three pads, then trace a simple L. Later levels match miniature fungal blueprints to giant wall targets. The cyan pointer has a circular hitbox that contacts wall traces and active spore hitboxes. Drag either glowing joint to draw at 2, 3, or 4 times scale. Meet each level's accuracy requirement. The live HUD shows level, progress, accuracy, and remaining lives."></canvas>
+          <canvas id="game" width="960" height="600" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown 1 2 r n p Escape" aria-label="Hyphae pantograph. Level 1 is a controlled alignment tutorial: land the cyan output on three pads, then trace a simple L. Later levels match miniature fungal blueprints to giant wall targets. The cyan pointer has a circular hitbox that contacts wall traces and active spore hitboxes. Drag either glowing joint to draw at 2, 3, or 4 times scale. Meet each level's accuracy requirement. Press R to restart, N after a level clear to advance, and P or Escape to pause. The live HUD shows level, progress, accuracy, and remaining lives."></canvas>
           <div class="canvas-tip" id="canvas-tip"><span class="canvas-tip-icon" aria-hidden="true">↗</span><span id="canvas-tip-message">Start at green · stay close to the wall</span></div>
           <div class="result-banner" id="result-banner" aria-live="polite" aria-hidden="true">
             <span class="result-icon" aria-hidden="true">✦</span>
@@ -177,6 +177,7 @@
         <li><span>04</span><div><strong>Use either control</strong><small>Drag a glowing joint or select a handle and use arrow keys. Press 1/2 to switch. Falling short of a level's accuracy target costs one life.</small></div></li>
         <li><span>05</span><div><strong>Watch the spores</strong><small>Dormant spores cycle into glowing warning and active states. Avoid active red spores; their hit circles cost one life on contact.</small></div></li>
         <li><span>06</span><div><strong>EMP pulses</strong><small>Periodic EMP pulses warn before locking the most recently used scale or handle switch. Wait for the pulse to clear before switching again.</small></div></li>
+        <li><span>07</span><div><strong>Restart, advance, or pause</strong><small>Press R to restart the current level, N after a clear to advance, or P/Escape to pause and resume. Pause freezes spores and EMP timing.</small></div></li>
       </ol>
       <button class="button button-primary dialog-done" id="instructions-done" type="button">Got it</button>
     </dialog>

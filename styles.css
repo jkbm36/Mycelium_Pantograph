@@ -534,6 +534,18 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 .button-quiet { border-color: #3d4c43; color: #bfcebf; background: #202b2b; }
 .button-quiet:hover { background: #293832; }
 .button-quiet span { font-size: 17px; line-height: 0; }
+.button kbd {
+  padding: 2px 5px;
+  border: 1px solid rgba(166, 189, 168, .3);
+  border-radius: 5px;
+  color: #a9baa9;
+  background: rgba(15, 24, 27, .45);
+  font: 700 9px 'DM Sans', 'Segoe UI', sans-serif;
+  letter-spacing: .02em;
+}
+.pause-nav-button span { font-size: 11px; line-height: normal; }
+.pause-nav-button span[aria-hidden="true"] { font-size: 14px; }
+.pause-nav-button[aria-pressed="true"] { border-color: #9c8958; color: #f4dfa5; }
 .button-primary { color: #f5fff3; background: var(--green); box-shadow: 0 4px 12px rgba(66, 126, 78, .28); }
 .button-primary:hover { background: var(--green-dark); }
 .button[hidden] { display: none; }

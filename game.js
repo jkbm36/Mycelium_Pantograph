@@ -1863,7 +1863,9 @@
     resultBanner.classList.add('is-visible');
     resultBanner.setAttribute('aria-hidden', 'false');
     objectiveText.textContent = passed
-      ? `${patterns[level.pattern].name} traced · ${accuracy}% accuracy · ${scaleFactor}× drawing`
+      ? finalLevelComplete
+        ? `${patterns[level.pattern].name} traced · ${accuracy}% accuracy · the grove is complete.`
+        : `${patterns[level.pattern].name} traced · ${accuracy}% accuracy · press N or choose Next level.`
       : lives > 0
         ? `Trace accuracy ${accuracy}% · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Restart and stay closer to the blueprint.`
         : 'No lives left. Restart this level for another try.';
