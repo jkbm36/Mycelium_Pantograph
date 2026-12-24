@@ -72,7 +72,7 @@
         { x: 790, y: 360, offset: 3200, moveX: 42, moveY: 28, speed: .00145 },
         { x: 660, y: 155, offset: 4700, moveX: 22, moveY: 38, speed: .0018 },
       ],
-      hint: 'Trace the branching mycelium pattern and avoid moving active spores.',
+      hint: 'Trace the branching mycelium pattern at 76% accuracy and avoid moving active spores.',
     },
     {
       anchor: { x: 260, y: 330 },
