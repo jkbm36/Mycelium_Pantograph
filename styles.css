@@ -667,6 +667,8 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 .how-divider { color: #46534a; }
 
 @media (max-width: 640px) {
+  .run-dialog { padding: 29px 24px 24px; border-radius: 20px; }
+  .run-dialog-emblem { width: 68px; height: 68px; border-radius: 21px; }
   .game-shell { width: min(100% - 24px, 520px); padding-top: 15px; }
   .topbar { margin-bottom: 19px; }
   .brand { font-size: 17px; }
@@ -720,4 +722,5 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .run-dialog[open], .run-dialog-emblem { animation: none !important; }
 }
