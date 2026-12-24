@@ -767,21 +767,47 @@
     context.restore();
   }
 
-  function drawTrail() {
+  function drawTrail(time) {
     if (outputTrail.length < 2) return;
+    const pulse = .8 + (Math.sin(time / 180) + 1) * .1;
     context.save();
-    context.shadowColor = 'rgba(91, 255, 209, .8)';
-    context.shadowBlur = 12;
-    context.lineWidth = 4;
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.strokeStyle = 'rgba(111, 244, 199, .88)';
+    const strokeTrail = () => {
+      context.beginPath();
+      context.moveTo(outputTrail[0].x, outputTrail[0].y);
+      for (let i = 1; i < outputTrail.length; i++) {
+        context.lineTo(outputTrail[i].x, outputTrail[i].y);
+      }
+      context.stroke();
+    };
+
+    context.globalAlpha = pulse;
+    context.shadowColor = 'rgba(27, 222, 255, .9)';
+    context.shadowBlur = 24;
+    context.strokeStyle = 'rgba(21, 212, 255, .52)';
+    context.lineWidth = 13;
+    strokeTrail();
+
+    context.shadowBlur = 9;
+    context.strokeStyle = '#22e4ff';
+    context.lineWidth = 4;
+    strokeTrail();
+
+    context.globalAlpha = .9;
+    context.shadowBlur = 0;
+    context.strokeStyle = '#c9fbff';
+    context.lineWidth = 1.2;
+    strokeTrail();
+
+    const tipPoint = outputTrail[outputTrail.length - 1];
+    context.globalAlpha = 1;
+    context.shadowColor = 'rgba(30, 226, 255, .98)';
+    context.shadowBlur = 19;
+    context.fillStyle = '#9cf7ff';
     context.beginPath();
-    context.moveTo(outputTrail[0].x, outputTrail[0].y);
-    for (let i = 1; i < outputTrail.length; i++) {
-      context.lineTo(outputTrail[i].x, outputTrail[i].y);
-    }
-    context.stroke();
+    context.arc(tipPoint.x, tipPoint.y, 3.8, 0, Math.PI * 2);
+    context.fill();
     context.restore();
   }
 
@@ -825,7 +851,7 @@
     const styles = {
       fixed: { fill: '#e2c47d', ring: '#f5dd9a', glow: 'rgba(235, 198, 111, .7)', radius: 8 },
       driver: { fill: '#f4ad62', ring: '#ffe0a2', glow: 'rgba(255, 179, 91, .82)', radius: 11 },
-      output: { fill: '#79e0c3', ring: '#c4ffe7', glow: 'rgba(91, 255, 209, .92)', radius: 12 },
+      output: { fill: '#45eaff', ring: '#c9fbff', glow: 'rgba(30, 226, 255, .98)', radius: 12 },
       node: { fill: '#aac99a', ring: '#d3ebba', glow: 'rgba(151, 218, 154, .48)', radius: 5.5 },
     };
     const style = styles[kind];
@@ -877,7 +903,7 @@
     drawJoint(output.x, output.y, 'output', (selectedJoint || activeJoint) === 'output');
     drawLabel('ROOT PIVOT', level.anchor.x, level.anchor.y + 31, '#e9d39a');
     drawLabel('INPUT', driver.x, driver.y - 28, '#ffd09a');
-    drawLabel(`OUTPUT · ${scaleFactor}×`, output.x, output.y - 31, '#a7f4df');
+    drawLabel(`OUTPUT · ${scaleFactor}×`, output.x, output.y - 31, '#a7f4ff');
   }
 
   function drawBadge() {
