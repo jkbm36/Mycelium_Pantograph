@@ -297,6 +297,14 @@ button { font: inherit; }
 .top-actions { display: flex; align-items: center; gap: 18px; }
 .menu-nav-button { min-height: 34px; }
 .menu-nav-button[hidden] { display: none; }
+.sound-button {
+  min-width: 34px;
+  padding: 0 9px;
+  color: #d4e2ca;
+  font-size: 15px;
+}
+.sound-button span { font-size: 15px; }
+.sound-button[aria-pressed="true"] { color: #839187; background: #1b2525; }
 .menu-card[hidden], .game-card[hidden], .how-to[hidden] { display: none; }
 
 .game-heading {

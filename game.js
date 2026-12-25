@@ -32,6 +32,8 @@
   const menuButton = document.getElementById('menu-button');
   const pauseButton = document.getElementById('pause-button');
   const pauseButtonLabel = document.getElementById('pause-button-label');
+  const soundButton = document.getElementById('sound-button');
+  const soundIcon = document.getElementById('sound-icon');
   const startButton = document.getElementById('start-game');
   const instructionsButton = document.getElementById('instructions-button');
   const restartGameButton = document.getElementById('restart-game');
@@ -200,6 +202,125 @@
   const EMP_CYCLE_MS = 9000;
   const EMP_ACTIVE_MS = 1800;
   const EMP_WARNING_MS = 1000;
+
+  let audioContext = null;
+  let masterGain = null;
+  let musicGain = null;
+  let sfxGain = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  let soundMuted = false;
+  let lastTraceSoundAt = -Infinity;
+
+  function initAudio() {
+    if (!audioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioContext = new AudioContextClass();
+      masterGain = audioContext.createGain();
+      musicGain = audioContext.createGain();
+      sfxGain = audioContext.createGain();
+      masterGain.gain.value = soundMuted ? 0 : 0.42;
+      musicGain.gain.value = 0.32;
+      sfxGain.gain.value = 0.9;
+      musicGain.connect(masterGain);
+      sfxGain.connect(masterGain);
+      masterGain.connect(audioContext.destination);
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+  }
+
+  function scheduleTone(frequency, duration, destination = sfxGain, volume = 0.12, type = 'sine', delay = 0) {
+    initAudio();
+    if (!audioContext || !destination || soundMuted) return;
+    const start = audioContext.currentTime + delay;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + .018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + .03);
+  }
+
+  function scheduleNoise(duration = .18, volume = .12) {
+    initAudio();
+    if (!audioContext || soundMuted) return;
+    const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let index = 0; index < data.length; index++) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / data.length);
+    }
+    const source = audioContext.createBufferSource();
+    const filter = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+    filter.type = 'lowpass';
+    filter.frequency.value = 950;
+    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + duration);
+    source.buffer = buffer;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(sfxGain);
+    source.start();
+  }
+
+  function playMusicStep() {
+    if (!audioContext || soundMuted || isPaused || !gameIsVisible) return;
+    const notes = [174.61, 220, 261.63, 329.63, 293.66, 246.94, 196, 246.94];
+    const bass = [87.31, 98, 65.41, 73.42];
+    scheduleTone(notes[musicStep % notes.length], 1.25, musicGain, .038, 'sine');
+    if (musicStep % 2 === 0) {
+      scheduleTone(bass[(musicStep / 2) % bass.length], 1.8, musicGain, .024, 'triangle');
+    }
+    musicStep++;
+  }
+
+  function startMusic() {
+    initAudio();
+    if (musicTimer || !audioContext) return;
+    playMusicStep();
+    musicTimer = window.setInterval(playMusicStep, 720);
+  }
+
+  function stopMusic() {
+    if (!musicTimer) return;
+    window.clearInterval(musicTimer);
+    musicTimer = null;
+  }
+
+  function playTraceSound(timestamp, onWall) {
+    if (timestamp - lastTraceSoundAt < 90) return;
+    lastTraceSoundAt = timestamp;
+    scheduleTone(onWall ? 520 : 260, .075, sfxGain, onWall ? .075 : .025, 'triangle');
+  }
+
+  function playSwitchSound() {
+    scheduleTone(660, .055, sfxGain, .06, 'square');
+    scheduleTone(880, .075, sfxGain, .035, 'triangle', .045);
+  }
+
+  function playCollisionSound() {
+    scheduleNoise(.22, .16);
+    scheduleTone(120, .32, sfxGain, .15, 'sawtooth');
+  }
+
+  function playVictorySound() {
+    [392, 493.88, 587.33, 783.99].forEach((frequency, index) => {
+      scheduleTone(frequency, .42, sfxGain, .09, 'triangle', index * .12);
+    });
+  }
+
+  function playGameOverSound() {
+    [220, 174.61, 130.81].forEach((frequency, index) => {
+      scheduleTone(frequency, .48, sfxGain, .08, 'sawtooth', index * .16);
+    });
+  }
+
 
   const links = [
     { from: 'anchor', to: 'driver', kind: 'spine' },
@@ -445,6 +566,7 @@
     mostRecentlyUsedControl = selectedJoint === 'driver' ? inputHandleButton : outputHandleButton;
     if (empLastPhase === 'active' && empLockedControl === mostRecentlyUsedControl) return;
     setActiveJoint(selectedJoint);
+    playSwitchSound();
     isDragging = true;
     canvas.classList.add('is-dragging');
     dragPointerId = event.pointerId;
@@ -586,7 +708,8 @@
     if (outputTrail.length > 1600) outputTrail.shift();
     const now = performance.now();
     emitFungalParticle(previousOutput, output, now);
-    checkWallCollision(previousOutput, output, now);
+    const onWall = checkWallCollision(previousOutput, output, now);
+    playTraceSound(now, onWall);
     checkSporeCollisions(now, previousOutput);
     if (won) return;
     if (level.tutorial && tutorialPhase === 'alignment') {
@@ -654,6 +777,7 @@
     lives = Math.max(0, lives - 1);
     lastSporeHitTime = timestamp;
     lastHitSporeIndex = sporeIndex;
+    playCollisionSound();
     createBurst(spore.x, spore.y);
     updateHud();
     tipMessage.textContent = lives > 0
@@ -675,6 +799,7 @@
       inputHandleButton.disabled = true;
       outputHandleButton.disabled = true;
       pauseButton.disabled = true;
+      playGameOverSound();
       showRunDialog('game-over', getTraceAccuracy());
     } else {
       objectiveText.textContent = `Spore collision · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Wait for the obstacle to become dormant.`;
@@ -787,6 +912,7 @@
       mostRecentlyUsedControl = control;
       if (empLastPhase === 'active' && empLockedControl === control) return;
       setActiveJoint(joint);
+      playSwitchSound();
       event.preventDefault();
       return;
     }
@@ -805,6 +931,7 @@
     }
     const previousOutput = { ...output };
     scaleFactor = nextScale;
+    playSwitchSound();
     for (const button of scaleButtons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scaleFactor));
     }
@@ -845,6 +972,7 @@
 
   function pauseGame() {
     if (!gameIsVisible || won || isPaused) return;
+    if (musicGain) musicGain.gain.setTargetAtTime(.0001, audioContext.currentTime, .08);
     isPaused = true;
     pauseStartedAt = performance.now();
     isDragging = false;
@@ -864,6 +992,7 @@
 
   function resumeGame() {
     if (!isPaused) return;
+    if (musicGain) musicGain.gain.setTargetAtTime(soundMuted ? .0001 : .32, audioContext.currentTime, .08);
     shiftGameClocks(performance.now() - pauseStartedAt);
     pauseStartedAt = 0;
     isPaused = false;
@@ -963,6 +1092,7 @@
   }
 
   function showMenu() {
+    stopMusic();
     if (runDialog.open) runDialog.close();
     if (pauseDialog.open) pauseDialog.close();
     if (isPaused) {
@@ -1003,11 +1133,17 @@
   });
   inputHandleButton.addEventListener('click', () => {
     mostRecentlyUsedControl = inputHandleButton;
-    if (!(empLastPhase === 'active' && empLockedControl === inputHandleButton)) setActiveJoint('driver');
+    if (!(empLastPhase === 'active' && empLockedControl === inputHandleButton)) {
+      setActiveJoint('driver');
+      playSwitchSound();
+    }
   });
   outputHandleButton.addEventListener('click', () => {
     mostRecentlyUsedControl = outputHandleButton;
-    if (!(empLastPhase === 'active' && empLockedControl === outputHandleButton)) setActiveJoint('output');
+    if (!(empLastPhase === 'active' && empLockedControl === outputHandleButton)) {
+      setActiveJoint('output');
+      playSwitchSound();
+    }
   });
   inputHandleButton.addEventListener('keydown', handleSelectorKeydown);
   outputHandleButton.addEventListener('keydown', handleSelectorKeydown);
@@ -1025,6 +1161,8 @@
     resumeGame();
   });
   startButton.addEventListener('click', () => {
+    initAudio();
+    startMusic();
     if (lives === 0) loadLevel(levelIndex, true);
     else if (runDialogOutcome === 'victory') loadLevel(0, true);
     showGame();
@@ -1042,10 +1180,21 @@
   });
   runDialogMenuButton.addEventListener('click', showMenu);
   restartGameButton.addEventListener('click', () => {
+    initAudio();
+    startMusic();
     loadLevel(0, true);
     showGame();
   });
   menuButton.addEventListener('click', showMenu);
+  soundButton.addEventListener('click', () => {
+    initAudio();
+    soundMuted = !soundMuted;
+    soundButton.setAttribute('aria-pressed', String(soundMuted));
+    soundButton.setAttribute('aria-label', soundMuted ? 'Enable sound' : 'Mute sound');
+    soundIcon.textContent = soundMuted ? '×' : '♪';
+    if (masterGain) masterGain.gain.setTargetAtTime(soundMuted ? 0 : .42, audioContext.currentTime, .04);
+    if (!soundMuted) playSwitchSound();
+  });
   window.addEventListener('resize', resizeCanvas);
 
   function drawBackground() {
@@ -1913,8 +2062,15 @@
     outputHandleButton.disabled = true;
     nextButton.hidden = !passed || finalLevelComplete;
     pauseButton.disabled = true;
-    if (finalLevelComplete) showRunDialog('victory', accuracy);
-    else if (!passed && lives === 0) showRunDialog('game-over');
+    if (passed) {
+      playVictorySound();
+      if (finalLevelComplete) showRunDialog('victory', accuracy);
+    } else if (lives === 0) {
+      playGameOverSound();
+      showRunDialog('game-over', accuracy);
+    } else {
+      playCollisionSound();
+    }
   }
 
   function drawFrame(timestamp) {
