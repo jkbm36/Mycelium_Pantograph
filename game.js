@@ -270,7 +270,7 @@
   }
 
   function playMusicStep() {
-    if (!audioContext || soundMuted || isPaused || !gameIsVisible) return;
+    if (!audioContext || soundMuted || isPaused || won || !gameIsVisible) return;
     const notes = [174.61, 220, 261.63, 329.63, 293.66, 246.94, 196, 246.94];
     const bass = [87.31, 98, 65.41, 73.42];
     scheduleTone(notes[musicStep % notes.length], 1.25, musicGain, .038, 'sine');
@@ -577,16 +577,20 @@
 
   function moveJoint(event) {
     if (!isDragging || !selectedJoint) return;
-    const point = toWorld(event);
-    const previousOutput = { ...output };
-    driver = selectedJoint === 'output'
-      ? {
-          x: level.anchor.x + (point.x - level.anchor.x) / scaleFactor,
-          y: level.anchor.y + (point.y - level.anchor.y) / scaleFactor,
-        }
-      : point;
-    updateLinkage();
-    recordOutputMove(previousOutput);
+    const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [event];
+    for (const sampleEvent of samples.length ? samples : [event]) {
+      const point = toWorld(sampleEvent);
+      const previousOutput = { ...output };
+      driver = selectedJoint === 'output'
+        ? {
+            x: level.anchor.x + (point.x - level.anchor.x) / scaleFactor,
+            y: level.anchor.y + (point.y - level.anchor.y) / scaleFactor,
+          }
+        : point;
+      updateLinkage();
+      recordOutputMove(previousOutput);
+      if (won) break;
+    }
     event.preventDefault();
   }
 
@@ -1195,7 +1199,22 @@
     if (masterGain) masterGain.gain.setTargetAtTime(soundMuted ? 0 : .42, audioContext.currentTime, .04);
     if (!soundMuted) playSwitchSound();
   });
-  window.addEventListener('resize', resizeCanvas);
+  let resizeFrame = 0;
+  function scheduleResize() {
+    if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resizeCanvas();
+    });
+  }
+  window.addEventListener('resize', scheduleResize);
+  if (window.ResizeObserver) {
+    const canvasResizeObserver = new ResizeObserver(scheduleResize);
+    canvasResizeObserver.observe(canvas);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && gameIsVisible && !isPaused && !won) pauseGame();
+  });
 
   function drawBackground() {
     const cavern = context.createLinearGradient(0, 0, 0, HEIGHT);
@@ -2075,6 +2094,10 @@
 
   function drawFrame(timestamp) {
     if (isPaused) {
+      animationId = 0;
+      return;
+    }
+    if (!gameIsVisible) {
       animationId = 0;
       return;
     }
