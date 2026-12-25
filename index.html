@@ -132,10 +132,25 @@
 
       <dialog class="run-dialog is-victory" id="run-dialog" aria-labelledby="run-dialog-title" aria-describedby="run-dialog-message">
         <div class="run-dialog-glow" aria-hidden="true"></div>
+        <div class="run-dialog-petals" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         <p class="eyebrow" id="run-dialog-kicker">THE GROVE IS IN BLOOM</p>
         <div class="run-dialog-emblem" id="run-dialog-emblem" aria-hidden="true">✦</div>
         <h2 id="run-dialog-title">Grove complete!</h2>
         <p class="run-dialog-message" id="run-dialog-message">Every blueprint is glowing with life.</p>
+        <div class="run-dialog-stats" aria-label="Run summary">
+          <div class="run-dialog-stat">
+            <span id="run-dialog-stat-one-label">ROOMS</span>
+            <strong id="run-dialog-stat-one-value">5 / 5</strong>
+          </div>
+          <div class="run-dialog-stat">
+            <span id="run-dialog-stat-two-label">ACCURACY</span>
+            <strong id="run-dialog-stat-two-value">—</strong>
+          </div>
+          <div class="run-dialog-stat">
+            <span id="run-dialog-stat-three-label">LIVES</span>
+            <strong id="run-dialog-stat-three-value">3</strong>
+          </div>
+        </div>
         <div class="run-dialog-actions">
           <button class="button button-primary" id="run-dialog-primary" type="button"><span id="run-dialog-primary-label">Grow again</span><span class="run-dialog-primary-icon" id="run-dialog-primary-icon" aria-hidden="true">→</span></button>
           <button class="button button-quiet" id="run-dialog-menu" type="button">Return to menu</button>

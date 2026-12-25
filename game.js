@@ -47,6 +47,12 @@
   const runDialogPrimaryLabel = document.getElementById('run-dialog-primary-label');
   const runDialogPrimaryIcon = document.getElementById('run-dialog-primary-icon');
   const runDialogMenuButton = document.getElementById('run-dialog-menu');
+  const runDialogStatOneLabel = document.getElementById('run-dialog-stat-one-label');
+  const runDialogStatOneValue = document.getElementById('run-dialog-stat-one-value');
+  const runDialogStatTwoLabel = document.getElementById('run-dialog-stat-two-label');
+  const runDialogStatTwoValue = document.getElementById('run-dialog-stat-two-value');
+  const runDialogStatThreeLabel = document.getElementById('run-dialog-stat-three-label');
+  const runDialogStatThreeValue = document.getElementById('run-dialog-stat-three-value');
   const pauseDialog = document.getElementById('pause-dialog');
   const resumeButton = document.getElementById('resume-button');
   const pauseRestartButton = document.getElementById('pause-restart-button');
@@ -669,7 +675,7 @@
       inputHandleButton.disabled = true;
       outputHandleButton.disabled = true;
       pauseButton.disabled = true;
-      showRunDialog('game-over');
+      showRunDialog('game-over', getTraceAccuracy());
     } else {
       objectiveText.textContent = `Spore collision · ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. Wait for the obstacle to become dormant.`;
     }
@@ -925,14 +931,33 @@
     const isVictory = outcome === 'victory';
     runDialog.classList.toggle('is-victory', isVictory);
     runDialog.classList.toggle('is-game-over', !isVictory);
-    runDialogKicker.textContent = isVictory ? 'THE GROVE IS IN BLOOM' : 'THE GROVE WENT QUIET';
-    runDialogEmblem.textContent = isVictory ? '✦' : '↻';
-    runDialogTitle.textContent = isVictory ? 'Grove complete!' : 'Trail interrupted';
-    runDialogMessage.textContent = isVictory
-      ? `All ${levels.length} rooms restored · final trace ${accuracy}% accurate.`
-      : `No lives remain in level ${String(levelIndex + 1).padStart(2, '0')}. Restart the level and try a new path.`;
-    runDialogPrimaryLabel.textContent = isVictory ? 'Grow again' : 'Retry this level';
-    runDialogPrimaryIcon.textContent = isVictory ? '→' : '↻';
+    if (isVictory) {
+      runDialogKicker.textContent = 'THE GROVE IS IN BLOOM';
+      runDialogEmblem.textContent = '✦';
+      runDialogTitle.textContent = 'Grove complete!';
+      runDialogMessage.textContent = `All ${levels.length} rooms restored · every blueprint is glowing with life.`;
+      runDialogPrimaryLabel.textContent = 'Grow again';
+      runDialogPrimaryIcon.textContent = '→';
+      runDialogStatOneLabel.textContent = 'ROOMS';
+      runDialogStatOneValue.textContent = `${levels.length} / ${levels.length}`;
+      runDialogStatTwoLabel.textContent = 'ACCURACY';
+      runDialogStatTwoValue.textContent = `${accuracy ?? '—'}${accuracy === null ? '' : '%'}`;
+      runDialogStatThreeLabel.textContent = 'LIVES';
+      runDialogStatThreeValue.textContent = String(lives);
+    } else {
+      runDialogKicker.textContent = 'THE GROVE WENT QUIET';
+      runDialogEmblem.textContent = '×';
+      runDialogTitle.textContent = 'Game over';
+      runDialogMessage.textContent = `No lives remain in room ${String(levelIndex + 1).padStart(2, '0')}. The last trace has faded, but you can begin this level again.`;
+      runDialogPrimaryLabel.textContent = 'Retry this level';
+      runDialogPrimaryIcon.textContent = '↻';
+      runDialogStatOneLabel.textContent = 'ROOM';
+      runDialogStatOneValue.textContent = `${String(levelIndex + 1).padStart(2, '0')} / ${String(levels.length).padStart(2, '0')}`;
+      runDialogStatTwoLabel.textContent = 'ACCURACY';
+      runDialogStatTwoValue.textContent = accuracy === null ? '—' : `${accuracy}%`;
+      runDialogStatThreeLabel.textContent = 'LIVES';
+      runDialogStatThreeValue.textContent = '0';
+    }
     if (!runDialog.open) runDialog.showModal();
     runDialogPrimaryButton.focus();
   }

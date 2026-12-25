@@ -482,6 +482,38 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 }
 
 .run-dialog.is-game-over .run-dialog-glow { background: rgba(232, 112, 99, .17); }
+.run-dialog-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.run-dialog-petals span {
+  position: absolute;
+  width: 13px;
+  height: 22px;
+  border-radius: 80% 20% 70% 30%;
+  background: linear-gradient(145deg, rgba(183, 224, 160, .9), rgba(109, 178, 119, .75));
+  box-shadow: 0 0 12px rgba(158, 219, 148, .22);
+  opacity: 0;
+  animation: petal-fall 3.8s ease-in infinite;
+}
+
+.run-dialog-petals span:nth-child(1) { left: 12%; animation-delay: .1s; }
+.run-dialog-petals span:nth-child(2) { left: 28%; animation-delay: 1.2s; }
+.run-dialog-petals span:nth-child(3) { left: 50%; animation-delay: 2.1s; }
+.run-dialog-petals span:nth-child(4) { left: 72%; animation-delay: .7s; }
+.run-dialog-petals span:nth-child(5) { left: 88%; animation-delay: 1.7s; }
+.run-dialog.is-game-over .run-dialog-petals span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(229, 139, 119, .72);
+  box-shadow: 0 0 9px rgba(229, 139, 119, .28);
+  animation-duration: 4.6s;
+}
+
 .run-dialog .eyebrow { position: relative; margin: 0 0 18px; }
 .run-dialog-emblem {
   position: relative;
@@ -515,6 +547,37 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 }
 
 .run-dialog-message { position: relative; margin: 0 auto 25px; color: #aab9ac; font-size: 13px; line-height: 1.65; }
+.run-dialog-stats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: -7px 0 18px;
+}
+
+.run-dialog-stat {
+  min-width: 0;
+  padding: 10px 7px 9px;
+  border: 1px solid rgba(156, 190, 160, .18);
+  border-radius: 11px;
+  background: rgba(15, 24, 27, .38);
+}
+
+.run-dialog-stat span {
+  display: block;
+  margin-bottom: 5px;
+  color: #91a393;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .11em;
+}
+
+.run-dialog-stat strong {
+  color: #e8efe2;
+  font-size: 13px;
+}
+
+.run-dialog.is-game-over .run-dialog-stat { border-color: rgba(228, 158, 145, .16); }
 .run-dialog-actions { position: relative; display: grid; gap: 9px; }
 .run-dialog-actions .button { width: 100%; min-height: 44px; }
 .run-dialog-primary-icon { margin-left: auto; font-size: 16px; }
@@ -527,6 +590,13 @@ canvas:focus-visible { outline: 2px solid rgba(164, 217, 144, .8); outline-offse
 @keyframes run-emblem-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
+}
+
+@keyframes petal-fall {
+  0% { top: -28px; opacity: 0; transform: translateX(0) rotate(0deg); }
+  12% { opacity: .65; }
+  70% { opacity: .5; }
+  100% { top: 82%; opacity: 0; transform: translateX(38px) rotate(220deg); }
 }
 
 .game-footer {
